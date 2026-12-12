@@ -133,9 +133,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 #app{display:contents}
 #app[hidden]{display:none}
 .err{margin:0;padding:10px 14px;border-radius:8px;background:var(--block-soft);color:var(--fg);border:1px solid var(--block)}
-.hint{font-size:12px;color:var(--muted);text-align:center}
-.hint kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--surface)}
-@media (max-width:520px){.grid{grid-template-columns:1fr}.hint{display:none}.space{padding:14px}}
+@media (max-width:520px){.grid{grid-template-columns:1fr}.space{padding:14px}}
 ::view-transition-group(zoom){animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -149,7 +147,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
   </section>
   <div id="app" hidden>
   <section class="gate" id="importSec" hidden>
-    <p>Планов пока нет. Загрузи их из Google Drive или с диска, или начни с нового подпункта ниже.</p>
+    <p>Планов пока нет. Загрузи их из Google Drive или с диска, или начни с нового проекта ниже.</p>
     <div class="actions"><button class="tool" id="emptyPullBtn">Загрузить из Google Drive</button><button class="tool" id="emptyImportBtn">Загрузить папку с диска</button></div>
   </section>
   <input type="file" id="importInput" class="vh" webkitdirectory multiple tabindex="-1" aria-hidden="true">
@@ -167,7 +165,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
     <div class="meta" id="meta"></div>
   </section>
   <section id="kidsSec">
-    <div class="label" style="margin-bottom:10px">Подпункты<span class="grow"></span></div>
+    <div class="label" style="margin-bottom:10px"><span id="kidsLabel">Подпункты</span><span class="grow"></span></div>
     <div class="grid" id="grid" aria-label="Подпункты"></div>
   </section>
   <section>
@@ -177,7 +175,6 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
     </div>
     <div class="space" id="space"></div>
   </section>
-  <div class="hint">Клик по карточке — внутрь · <kbd>Esc</kbd> — уровень выше · <kbd>Ctrl</kbd> + колесо — зум · <kbd>E</kbd> — править пространство</div>
   </div>
 </div>
 
@@ -243,14 +240,14 @@ function nodeAt(path){let n=root;for(const p of path){const c=n.children.find(x=
 function setStatus(n,s){n.status=s;fmSet(n.fm,'status',TO_FILE[s]);save()}
 async function createChild(p,name){
   const dirName=safeName(name);
-  if(p.children.some(c=>c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`Подпункт «${dirName}» уже есть`);
+  if(p.children.some(c=>c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`${p===root?'Проект':'Подпункт'} «${dirName}» уже есть`);
   const order=Math.max(-1,...p.children.map(c=>c.order).filter(x=>!isNaN(x)))+1;
   const fm=['status: todo',`order: ${order}`];if(dirName!==name)fm.push(`title: ${JSON.stringify(name)}`);
   p.children.push({id:++uid,dirName,parent:p,fm,body:'',eol:p.eol,name,status:'todo',order,children:[]});save();
 }
 async function renameNode(n,name){
   const dirName=safeName(name);
-  if(n.parent.children.some(c=>c!==n&&c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`Подпункт «${dirName}» уже есть`);
+  if(n.parent.children.some(c=>c!==n&&c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`${n.parent===root?'Проект':'Подпункт'} «${dirName}» уже есть`);
   n.name=name;n.dirName=dirName;fmSet(n.fm,'title',dirName===name?null:JSON.stringify(name));save();
 }
 async function deleteNode(n){n.parent.children=n.parent.children.filter(c=>c!==n);save()}
@@ -408,11 +405,12 @@ function render(){
   const t=$('title');t.textContent=cur.name;t.contentEditable=cur===root?'false':'true';t.title=cur===root?'':'Нажми, чтобы переименовать';
   const st=stats(cur),e=eff(cur);let meta='';
   if(cur!==root)meta+=cur.children.length?`<span class="pill s-${e}" title="Считается по подпунктам"><span class="d"></span>${LBL[e]}</span>`:`<button class="pill s-${e}" id="pillBtn" title="Сменить статус"><span class="d"></span>${LBL[e]} ▾</button>`;
-  if(cur.children.length)meta+=`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done} из ${st.total} · ${st.pct}%</span>`;
+  if(cur!==root&&cur.children.length)meta+=`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done} из ${st.total} · ${st.pct}%</span>`;
   if(st.block&&cur.children.length)meta+=`<span class="warn num">${st.block} ${st.block===1?'блокер':'блокера'}</span>`;
   $('meta').innerHTML=meta;
   $('moreBtn').hidden=cur===root;
-  $('grid').innerHTML=cur.children.map(card).join('')+`<label class="card add"><input id="newItem" placeholder="+ Новый подпункт" autocomplete="off"></label>`;
+  const kidsWord=cur===root?'Проекты':'Подпункты';$('kidsLabel').textContent=kidsWord;$('grid').setAttribute('aria-label',kidsWord);
+  $('grid').innerHTML=cur.children.map(card).join('')+`<label class="card add"><input id="newItem" placeholder="${cur===root?'+ Новый проект':'+ Новый подпункт'}" autocomplete="off"></label>`;
   renderSpace();
   $('importSec').hidden=!(cur===root&&!root.children.length&&!root.body.trim());
   document.title=cur===root?'Линза планов':cur.name+' · Линза планов';
