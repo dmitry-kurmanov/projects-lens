@@ -83,6 +83,10 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 .badges{display:flex;gap:8px}
 .badge{display:inline-flex;align-items:center;gap:3px}
 .badge svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trash{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:7px;margin:-6px -6px -6px auto;color:var(--muted);opacity:.6}
+.trash svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trash:hover,.trash:focus-visible{opacity:1;color:var(--block);background:var(--block-soft)}
+@media(pointer:coarse){.trash{width:40px;height:40px;margin:-12px -12px -12px auto}}
 .add{border:1px dashed var(--line);background:transparent;justify-content:center;align-items:center;min-height:88px;cursor:text}
 .add::before{display:none}
 .add:hover{border-color:var(--muted)}
@@ -127,6 +131,13 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 .newline{display:flex;gap:8px;flex-wrap:wrap}
 .md+.newline,.emptyspace+.newline{margin-top:14px}
 
+#confirm{width:min(380px,calc(100vw - 32px));padding:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);box-shadow:0 8px 28px rgba(0,0,0,.16)}
+#confirm::backdrop{background:rgba(15,20,30,.4)}
+#confirm form{padding:20px;display:flex;flex-direction:column;gap:10px}
+#confirm b{font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+#confirm p{margin:0;font-size:14px;color:var(--muted)}
+#confirm .actions{justify-content:flex-end;margin-top:8px}
+.tool.danger{background:var(--block);border-color:var(--block);color:var(--bg)}
 .menu{position:fixed;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 8px 28px rgba(0,0,0,.16);display:flex;flex-direction:column;min-width:180px}
 .menu button{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;font-size:14px;text-align:left}
 .menu button:hover{background:var(--bg)}
@@ -188,6 +199,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
   </section>
   </div>
 </div>
+<dialog id="confirm" aria-labelledby="confirmTitle"><form method="dialog"><b id="confirmTitle"></b><p id="confirmText"></p><div class="actions"><button class="tool" value="" autofocus>Отмена</button><button class="tool danger" value="yes">Удалить</button></div></form></dialog>
 
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
@@ -320,7 +332,7 @@ function fromGoogle(){
   if(!ok&&went.silent)noSilent(true);
   return{...went,token:ok?{access_token:p.get('access_token'),expires_in:+p.get('expires_in')}:null};
 }
-const inUse=()=>editing||syncing||!!menuEl||!!document.activeElement?.closest?.('input,textarea,[contenteditable="true"]');
+const inUse=()=>editing||syncing||!!menuEl||$('confirm').open||!!document.activeElement?.closest?.('input,textarea,[contenteditable="true"]');
 async function renew(){
   if(!token?.user||loggedIn()||noSilent()||!navigator.onLine)return false;
   const net=await fetch('https://accounts.google.com/generate_204',{mode:'no-cors',cache:'no-store',signal:AbortSignal.timeout(3000)}).then(()=>true,()=>false);
@@ -659,7 +671,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const IC={link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
   img:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>',
   note:'<svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg>',
-  task:'<svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>'};
+  task:'<svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>',
+  trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>'};
 
 function render(keepSpace){
   const path=[];for(let n=cur;n;n=n.parent)path.unshift(n);
@@ -699,7 +712,7 @@ function card(c){
     <div class="chead"><span class="cname">${esc(c.name)}</span>
       <button class="dotbtn ${has?'fixed':''}" data-dot="${c.id}" title="${has?LBL[e]+' — считается по подпунктам':LBL[e]+' — сменить статус'}" aria-label="Статус: ${LBL[e]}"><span></span></button></div>
     ${has?`<ul class="kids">${kids}</ul>`:(sn?`<div class="snip">${esc(sn)}</div>`:'')}
-    <div class="cfoot">${has?`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done}/${st.total}</span>`:`<span>${LBL[e]}</span>`}<span class="badges">${badges}</span></div>
+    <div class="cfoot">${has?`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done}/${st.total}</span>`:`<span>${LBL[e]}</span>`}<span class="badges">${badges}</span><button class="trash" data-del="${c.id}" title="Удалить" aria-label="Удалить «${esc(c.name)}»">${IC.trash}</button></div>
   </div>`;
 }
 
@@ -729,6 +742,14 @@ function openMenu(x,y,items){
   menuEl.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+'px';menuEl.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+'px';
   menuEl.querySelector('button')?.focus();
 }
+function askDelete(n){
+  const size=x=>x.children.reduce((k,c)=>k+1+size(c),0),inside=size(n),d=$('confirm');closeMenu();
+  $('confirmTitle').textContent=`Удалить «${n.name}»?`;
+  $('confirmText').textContent=inside?`Вместе с подпунктами: ${inside}.`:n.body.trim()?'Вместе с заметкой.':'';$('confirmText').hidden=!$('confirmText').textContent;
+  d.returnValue='';d.onclose=()=>{if(d.returnValue==='yes')deleteNode(n).then(()=>n===cur?go(n.parent):render())};
+  d.showModal();
+}
+$('confirm').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 const statusItems=n=>['todo','prog','block','done'].map(s=>({html:`<span class="d s-${s}"></span>${LBL[s]}${n.status===s?' ✓':''}`,fn:()=>{closeMenu();setStatus(n,s);render()}}));
 function at(el){const r=el.getBoundingClientRect();return[r.left,r.bottom+6]}
 
@@ -736,6 +757,7 @@ function at(el){const r=el.getBoundingClientRect();return[r.left,r.bottom+6]}
 $('grid').addEventListener('click',e=>{
   const dot=e.target.closest('[data-dot]');
   if(dot){const n=find(root,+dot.dataset.dot);if(!n.children.length){e.stopPropagation();openMenu(...at(dot),statusItems(n));return}}
+  const del=e.target.closest('[data-del]');if(del)return askDelete(find(root,+del.dataset.del));
   const c=e.target.closest('.card[data-id]');if(c)go(find(root,+c.dataset.id),c);
 });
 $('grid').addEventListener('keydown',e=>{
@@ -767,11 +789,11 @@ $('moreBtn').addEventListener('click',e=>{
   if(n===root)return openMenu(x-140,y,[...installEvent?[{html:'Установить приложение',fn:()=>{closeMenu();installEvent.prompt();installEvent=null}}]:[],{html:'Скачать архив',fn:()=>{closeMenu();download()}},{html:'Загрузить папку с диска',fn:()=>{closeMenu();$('importInput').click()}}]);
   openMenu(x-140,y,[{html:'Переименовать',fn:()=>{closeMenu();const t=$('title');t.focus();document.getSelection().selectAllChildren(t)}},
     {html:'Править пространство',fn:()=>{closeMenu();editing=true;renderSpace()}},'-',
-    {html:'Удалить'+(n.children.length?' вместе с подпунктами':''),cls:'danger',fn:()=>openMenu(x-140,y,[{note:`Удалить «${n.name}»${n.children.length?' и всё внутри':''}?`},
-      {html:'Да, удалить',cls:'danger',fn:()=>{closeMenu();deleteNode(n).then(()=>go(n.parent))}},{html:'Отмена',fn:closeMenu}])}]);
+    {html:'Удалить'+(n.children.length?' вместе с подпунктами':''),cls:'danger',fn:()=>askDelete(n)}]);
 });
 document.addEventListener('click',e=>{if(menuEl&&!menuEl.contains(e.target))closeMenu()});
 document.addEventListener('keydown',e=>{
+  if($('confirm').open)return;
   const typing=/INPUT|TEXTAREA/.test(e.target.tagName)||e.target.isContentEditable;
   if(e.key==='Escape'){if(menuEl){closeMenu();return}
     if(editing){editing=false;renderSpace();return}if(typing){e.target.blur();return}if(cur.parent)go(cur.parent);return}
