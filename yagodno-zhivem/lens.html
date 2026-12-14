@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ягодно Живём</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#12151b" media="(prefers-color-scheme:dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
@@ -638,7 +643,7 @@ $('space').addEventListener('click',e=>{
 });
 $('moreBtn').addEventListener('click',e=>{
   e.stopPropagation();const n=cur,[x,y]=at(e.currentTarget);
-  if(n===root)return openMenu(x-140,y,[{html:'Скачать архив',fn:()=>{closeMenu();download()}},{html:'Загрузить папку с диска',fn:()=>{closeMenu();$('importInput').click()}}]);
+  if(n===root)return openMenu(x-140,y,[...installEvent?[{html:'Установить приложение',fn:()=>{closeMenu();installEvent.prompt();installEvent=null}}]:[],{html:'Скачать архив',fn:()=>{closeMenu();download()}},{html:'Загрузить папку с диска',fn:()=>{closeMenu();$('importInput').click()}}]);
   openMenu(x-140,y,[{html:'Переименовать',fn:()=>{closeMenu();const t=$('title');t.focus();document.getSelection().selectAllChildren(t)}},
     {html:'Править пространство',fn:()=>{closeMenu();editing=true;renderSpace()}},'-',
     {html:'Удалить'+(n.children.length?' вместе с подпунктами':''),cls:'danger',fn:()=>openMenu(x-140,y,[{note:`Удалить «${n.name}»${n.children.length?' и всё внутри':''}?`},
@@ -690,6 +695,11 @@ $('accountBtn').addEventListener('click',e=>{
 });
 $('emptyImportBtn').onclick=()=>$('importInput').click();
 $('importInput').addEventListener('change',e=>{const files=e.target.files;if(files.length)importFolder(files).then(()=>note('Папка загружена'),fail);e.target.value=''});
+let installEvent=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
+addEventListener('appinstalled',()=>installEvent=null);
+if(matchMedia('(display-mode: standalone)').matches)navigator.storage?.persist?.();
+navigator.serviceWorker?.register('sw.js').catch(console.error);
 Promise.all(['tree','dirty','base','pushed'].map(dbGet)).then(([tree,d,b,p])=>{
   base=b??null;pushed=p;loadToken();initLogin();setTree(tree??emptyTree());setDirty(!!d);
   if(navigator.onLine&&!loggedIn())showLogin(true);else{showLogin(false);if(canAuto())sync(true)}
