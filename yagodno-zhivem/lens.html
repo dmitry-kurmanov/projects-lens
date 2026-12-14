@@ -152,6 +152,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 .menu button{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;font-size:14px;text-align:left}
 .menu button:hover{background:var(--bg)}
 .menu .d{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.menu svg{width:17px;height:17px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
 .menu .danger{color:var(--block)}
 .menu .note{font-size:12px;color:var(--muted);padding:6px 10px}
@@ -703,7 +704,11 @@ const IC={link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4
   img:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>',
   note:'<svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg>',
   task:'<svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>',
-  trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>'};
+  trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>',
+  install:'<svg viewBox="0 0 24 24"><path d="M12 4H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2M8 21h8M12 17v4M17 3v7M14 7l3 3 3-3"/></svg>',
+  download:'<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 17v3h16v-3"/></svg>',
+  folder:'<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 16.5v-5M9.5 13.5l2.5-2.5 2.5 2.5"/></svg>',
+  logout:'<svg viewBox="0 0 24 24"><path d="M10 4H5v16h5M9 12h11M16 8l4 4-4 4"/></svg>'};
 
 const LOGO='<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#2f5bd3"/><g fill="#fff" opacity=".42"><rect x="84" y="84" width="150" height="150" rx="34"/><rect x="278" y="84" width="150" height="150" rx="34"/><rect x="84" y="278" width="150" height="150" rx="34"/></g><circle cx="318" cy="318" r="128" fill="#ffc24d" stroke="#fff" stroke-width="40"/></svg>';
 const APP='Projects Lens';
@@ -823,7 +828,7 @@ $('space').addEventListener('click',e=>{
 });
 $('moreBtn').addEventListener('click',e=>{
   e.stopPropagation();const[x,y]=at(e.currentTarget);
-  openMenu(x-140,y,[...installEvent?[{html:'Install app',fn:()=>{closeMenu();installEvent.prompt();installEvent=null}}]:[],{html:'Download archive',fn:()=>{closeMenu();download()}},{html:'Load folder from disk',fn:()=>{closeMenu();$('importInput').click()}}]);
+  openMenu(x-140,y,[...installEvent?[{html:IC.install+'Install app',fn:()=>{closeMenu();installEvent.prompt();installEvent=null}}]:[],{html:IC.download+'Download archive',fn:()=>{closeMenu();download()}},{html:IC.folder+'Load folder from disk',fn:()=>{closeMenu();$('importInput').click()}}]);
 });
 $('delBtn').onclick=()=>askDelete(cur);
 document.addEventListener('click',e=>{if(menuEl&&!menuEl.contains(e.target))closeMenu()});
@@ -867,7 +872,7 @@ addEventListener('storage',e=>{if(e.key!=='token')return;const was=token?.user;l
 $('accountBtn').addEventListener('click',e=>{
   if(!loggedIn())return sync(false);
   e.stopPropagation();const[x,y]=at(e.currentTarget);
-  openMenu(x,y,[{html:'Sign out',fn:()=>{closeMenu();logout()}}]);
+  openMenu(x,y,[{html:IC.logout+'Sign out',fn:()=>{closeMenu();logout()}}]);
 });
 $('emptyImportBtn').onclick=()=>$('importInput').click();
 $('importInput').addEventListener('change',e=>{const files=e.target.files;if(files.length)importFolder(files).then(()=>note('Folder loaded'),fail);e.target.value=''});
