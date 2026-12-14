@@ -1,7 +1,7 @@
 {
   "name": "Projects Lens",
   "short_name": "Projects Lens",
-  "lang": "ru",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

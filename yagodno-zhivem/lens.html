@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -179,38 +179,38 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
   <p class="err" id="err" role="alert" hidden></p>
   <div id="app" hidden>
   <section class="gate" id="importSec" hidden>
-    <p>Планов пока нет. Начни с нового проекта ниже или загрузи папку с диска.</p>
-    <div class="actions"><button class="tool" id="emptyImportBtn">Загрузить папку с диска</button></div>
+    <p>No plans yet. Start with a new project below or load a folder from disk.</p>
+    <div class="actions"><button class="tool" id="emptyImportBtn">Load folder from disk</button></div>
   </section>
   <input type="file" id="importInput" class="vh" webkitdirectory multiple tabindex="-1" aria-hidden="true">
   <div class="top">
-    <nav class="crumbs" id="crumbs" aria-label="Путь"></nav>
+    <nav class="crumbs" id="crumbs" aria-label="Breadcrumbs"></nav>
     <span class="note" id="note" role="status"></span>
-    <button class="tool" id="syncBtn">Синхронизировать</button>
-    <button class="tool" id="accountBtn">Войти</button>
-    <button class="tool" id="moreBtn" aria-label="Действия">⋯</button>
+    <button class="tool" id="syncBtn">Sync</button>
+    <button class="tool" id="accountBtn">Sign in</button>
+    <button class="tool" id="moreBtn" aria-label="Actions">⋯</button>
   </div>
   <section class="head" id="head">
     <div class="titlerow" id="titlerow">
       <h1 class="title" id="title"></h1>
-      <button class="trash" id="delBtn" title="Удалить" aria-label="Удалить узел"></button>
+      <button class="trash" id="delBtn" title="Delete" aria-label="Delete item"></button>
     </div>
     <div class="meta" id="meta"></div>
   </section>
   <section id="kidsSec">
-    <div class="label" id="kidsLabel" style="margin-bottom:10px"><span>Подпункты</span><span class="grow"></span></div>
-    <div class="grid" id="grid" aria-label="Подпункты"></div>
+    <div class="label" id="kidsLabel" style="margin-bottom:10px"><span>Subitems</span><span class="grow"></span></div>
+    <div class="grid" id="grid" aria-label="Subitems"></div>
   </section>
   <section id="spaceSec">
     <div class="spacebar" style="margin-bottom:10px">
-      <div class="label">Пространство узла<span class="grow"></span></div>
-      <button class="tool" id="editBtn">Править</button>
+      <div class="label">Notes<span class="grow"></span></div>
+      <button class="tool" id="editBtn">Edit</button>
     </div>
     <div class="space" id="space"></div>
   </section>
   </div>
 </div>
-<dialog id="confirm" aria-labelledby="confirmTitle"><form method="dialog"><b id="confirmTitle"></b><p id="confirmText"></p><div class="actions"><button class="tool" value="" autofocus>Отмена</button><button class="tool danger" value="yes">Удалить</button></div></form></dialog>
+<dialog id="confirm" aria-labelledby="confirmTitle"><form method="dialog"><b id="confirmTitle"></b><p id="confirmText"></p><div class="actions"><button class="tool" value="" autofocus>Cancel</button><button class="tool danger" value="yes">Delete</button></div></form></dialog>
 
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
@@ -218,7 +218,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 <script src="https://accounts.google.com/gsi/client"></script>
 <script>
 /* ---------- model ---------- */
-const LBL={todo:'Не начато',prog:'В работе',block:'Блокер',done:'Сделано'};
+const LBL={todo:'Not started',prog:'In progress',block:'Blocked',done:'Done'};
 const TO_FILE={todo:'todo',prog:'in-progress',block:'blocked',done:'done'};
 const FROM_FILE={todo:'todo','in-progress':'prog',blocked:'block',done:'done'};
 let uid=0;
@@ -227,7 +227,7 @@ function eff(n){if(!n.children.length)return n.status;const s=n.children.map(eff
   if(s.every(x=>x==='done'))return'done';if(s.every(x=>x==='todo'))return'todo';if(s.every(x=>x==='todo'||x==='block'))return'block';return'prog'}
 function stats(n){const l=leaves(n),d=l.filter(x=>x.status==='done').length,b=l.filter(x=>x.status==='block').length;return{total:l.length,done:d,block:b,pct:l.length?Math.round(d/l.length*100):0}}
 function find(n,id){if(n.id===id)return n;for(const c of n.children){const r=find(c,id);if(r)return r}return null}
-function safeName(s){return s.replace(/[\/\\:*?"<>|]/g,'-').trim()||'Без названия'}
+function safeName(s){return s.replace(/[\/\\:*?"<>|]/g,'-').trim()||'Untitled'}
 
 /* ---------- local first: the tree lives in IndexedDB; Sync merges it with Google Drive (node = folder, its space = README.md) ---------- */
 const CLIENT_ID='366544080411-9k8btnj5rsic3tddthi0kk6vg5l3vuh1.apps.googleusercontent.com';
@@ -273,10 +273,10 @@ let saveTimer=null,version=0,dirty=false,base=null,pushed;
 function setDirty(v){dirty=v;showState()}
 function showState(){
   const on=loggedIn(),net=navigator.onLine,a=$('accountBtn'),b=$('syncBtn');
-  a.textContent=on?`Вход: ${token.user??'Google'}`:'Войти';a.title=on?token.user??'':net?'Войти в Google и синхронизировать':'Нет сети';a.disabled=syncing||!on&&!net;a.classList.toggle('primary',!on&&net);
+  a.textContent=on?token.user??'Signed in':'Sign in';a.title=on?`Signed in: ${token.user??'Google'}`:net?'Sign in to Google and sync':'Offline';a.disabled=syncing||!on&&!net;a.classList.toggle('primary',!on&&net);
   if(syncing)return;
-  b.disabled=!net||on&&!dirty;b.textContent=!net?'Нет сети':on&&!dirty?'Синхронизировано':'Синхронизировать';
-  b.title=!net?'Изменения отправятся, когда появится сеть':!on?'Войти в Google и синхронизировать':dirty?'Есть изменения, которых нет в Google Drive':'Всё отправлено в Google Drive';
+  b.disabled=!net||on&&!dirty;b.textContent=!net?'Offline':on&&!dirty?'Synced':'Sync';
+  b.title=!net?'Changes will sync when you are back online':!on?'Sign in to Google and sync':dirty?'Some changes are not in Google Drive yet':'Everything is saved to Google Drive';
 }
 async function flush(){if(saveTimer){clearTimeout(saveTimer);saveTimer=null}await dbSet({tree:toPlain(root),base,dirty}).catch(fail)}
 function save(){version++;setDirty(true);dbSet({dirty}).catch(fail);clearTimeout(saveTimer);saveTimer=setTimeout(flush,300);autoSync()}
@@ -286,20 +286,20 @@ function nodeAt(path){let n=root;for(const p of path){const c=n.children.find(x=
 function setStatus(n,s){n.status=s;fmSet(n.fm,'status',TO_FILE[s]);save()}
 async function createChild(p,name){
   const dirName=safeName(name);
-  if(p.children.some(c=>c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`${p===root?'Проект':'Подпункт'} «${dirName}» уже есть`);
+  if(p.children.some(c=>c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`${p===root?'Project':'Subitem'} “${dirName}” already exists`);
   const order=Math.min(1,...p.children.map(c=>c.order).filter(x=>!isNaN(x)))-1;
   const fm=['status: todo',`order: ${order}`];if(dirName!==name)fm.push(`title: ${JSON.stringify(name)}`);
   p.children.unshift({id:++uid,fid:newId(),dirName,parent:p,fm,body:'',eol:p.eol,name,status:'todo',order,children:[]});save();
 }
 async function renameNode(n,name){
   const dirName=safeName(name);
-  if(n.parent.children.some(c=>c!==n&&c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`${n.parent===root?'Проект':'Подпункт'} «${dirName}» уже есть`);
+  if(n.parent.children.some(c=>c!==n&&c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`${n.parent===root?'Project':'Subitem'} “${dirName}” already exists`);
   n.name=name;n.dirName=dirName;fmSet(n.fm,'title',dirName===name?null:JSON.stringify(name));fmSet(n.fm,'renamed',new Date().toISOString());save();
 }
 async function deleteNode(n){n.parent.children=n.parent.children.filter(c=>c!==n);save()}
 
 let token=null,tokenWait,tokenClient=null,expiry;
-const LOGIN_ERROR={popup_closed:'окно входа закрыто',popup_failed_to_open:'браузер не дал открыть окно входа'};
+const LOGIN_ERROR={popup_closed:'the sign-in window was closed',popup_failed_to_open:'the browser blocked the sign-in window'};
 const loggedIn=()=>token?.exp>Date.now()+60000;
 function saveToken(t){token=t;try{if(t)localStorage.setItem('token',JSON.stringify(t));else localStorage.removeItem('token')}catch{}watchExpiry()}
 function loadToken(){try{token=JSON.parse(localStorage.getItem('token'))}catch{}watchExpiry()}
@@ -317,7 +317,7 @@ function loadLogin(then){
   const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>{initLogin();then?.()};document.head.appendChild(s);
 }
 async function login(){
-  if(!tokenClient){loadLogin();if(!tokenClient)throw new Error('вход Google ещё не загрузился, проверь сеть и попробуй ещё раз')}
+  if(!tokenClient){loadLogin();if(!tokenClient)throw new Error('Google sign-in has not loaded yet, check your connection and try again')}
   await acceptToken(await new Promise((res,rej)=>{tokenWait={res,rej};tokenClient.requestAccessToken(token?.user?{login_hint:token.user}:{})}));
 }
 async function acceptToken(r){
@@ -358,7 +358,7 @@ async function enter(){
 }
 function logout(){saveToken(null);rootId=undefined;showState()}
 async function driveFetch(url,opt={}){
-  if(!loggedIn())throw new Error('вход в Google закончился, войди ещё раз');
+  if(!loggedIn())throw new Error('your Google session has expired, sign in again');
   const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+token.v}});
   if(r.status===401){saveToken({...token,exp:0});showState();return driveFetch(url,opt)}
   if(!r.ok)throw Object.assign(new Error((await r.json().catch(()=>null))?.error?.message||r.statusText),{status:r.status});
@@ -376,7 +376,7 @@ async function createText(parent,name,text){
   return(await driveFetch(UPLOAD+'?uploadType=multipart&fields=id,modifiedTime',{method:'POST',body:fd})).json();
 }
 async function updateText({id,m},text){
-  if((await getFile(id))?.modifiedTime!==m)throw Object.assign(new Error('данные в Google Drive меняются прямо сейчас, попробуй ещё раз'),{stale:true});
+  if((await getFile(id))?.modifiedTime!==m)throw Object.assign(new Error('the data in Google Drive is changing right now, try again'),{stale:true});
   return(await driveFetch(`${UPLOAD}/${id}?uploadType=media&fields=id,modifiedTime`,{method:'PATCH',headers:{'Content-Type':'text/markdown'},body:text})).json();
 }
 async function findRoot(){
@@ -418,8 +418,8 @@ function hunks(a,b,side){
   for(const[x,y]of[...lcs(a,b),[a.length,b.length]]){if(x>i||y>j)out.push({s:i,e:x,lines:b.slice(j,y),side});i=x+1;j=y+1}
   return out;
 }
-const day=t=>new Date(t).toLocaleDateString('ru-RU');
-const minute=t=>new Date(t).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'});
+const day=t=>new Date(t).toLocaleDateString('en-GB',{dateStyle:'medium'});
+const minute=t=>new Date(t).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'});
 const byDate=(a,b)=>new Date(a.at)-new Date(b.at);
 function mergeLines(was,l,r){
   const a=l.text?l.text.split('\n'):[],b=r.text?r.text.split('\n'):[],o=was==null?lcs(a,b).map(([i])=>a[i]):was?was.split('\n'):[];
@@ -437,7 +437,7 @@ function mergeLines(was,l,r){
     if(!mine||!theirs)out.push(...mine??theirs);
     else if(mine.join('\n')===theirs.join('\n')||!theirs.length)out.push(...mine);
     else if(!mine.length)out.push(...theirs);
-    else out.push(...[{at:l.at,lines:mine},{at:r.at,lines:theirs}].sort(byDate).flatMap(v=>['','***','',`**Вариант от ${minute(v.at)}**`,'',...v.lines.join('\n').replace(/^(\s*\n)+|\s+$/g,'').split('\n')]),'','***','');
+    else out.push(...[{at:l.at,lines:mine},{at:r.at,lines:theirs}].sort(byDate).flatMap(v=>['','***','',`**Version from ${minute(v.at)}**`,'',...v.lines.join('\n').replace(/^(\s*\n)+|\s+$/g,'').split('\n')]),'','***','');
   }
   return[...out,...o.slice(pos)].join('\n').trim();
 }
@@ -583,7 +583,7 @@ function download(){
   const a=document.createElement('a');a.href=URL.createObjectURL(zip(files));a.download=`${ROOT_NAME}.zip`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 let failTimer,noteTimer;
-function fail(e){console.error(e);const el=$('err');el.textContent=typeof e==='string'?e:`Не удалось сохранить: ${e.message}`;el.hidden=false;clearTimeout(failTimer);failTimer=setTimeout(()=>el.hidden=true,8000)}
+function fail(e){console.error(e);const el=$('err');el.textContent=typeof e==='string'?e:`Could not save: ${e.message}`;el.hidden=false;clearTimeout(failTimer);failTimer=setTimeout(()=>el.hidden=true,8000)}
 function note(s){const el=$('note');el.textContent=s;clearTimeout(noteTimer);noteTimer=setTimeout(()=>el.textContent='',5000)}
 
 /* ---------- markdown ---------- */
@@ -610,7 +610,7 @@ function renderMd(n,el){
   el.querySelectorAll('input[type=checkbox]').forEach((cb,i)=>{cb.disabled=false;cb.dataset.i=i});
   el.querySelectorAll('[data-s]').forEach(addTrash);
 }
-function addTrash(el){const b=document.createElement('button');b.className='trash';b.title='Удалить';b.setAttribute('aria-label','Удалить строку');b.innerHTML=IC.trash;el.append(b)}
+function addTrash(el){const b=document.createElement('button');b.className='trash';b.title='Delete';b.setAttribute('aria-label','Delete line');b.innerHTML=IC.trash;el.append(b)}
 function markItems(list,body,from,raw){
   const items=[];let at=from;
   for(const row of raw.split('\n')){const m=row.match(MARKER);if(m)items.push({b:at,s:at+m[0].length,pre:m[1]+(m[2]?'[ ] ':'')});at+=row.length+1}
@@ -620,7 +620,7 @@ function markItems(list,body,from,raw){
 
 /* ---------- one line edited in place ---------- */
 function editLine(el,o,caret){
-  const ta=document.createElement('textarea');ta.rows=1;ta.value=o.val;ta.setAttribute('aria-label','Строка заметки');
+  const ta=document.createElement('textarea');ta.rows=1;ta.value=o.val;ta.setAttribute('aria-label','Note line');
   if('raw'in el.dataset)ta.className='raw';
   if(el.tagName==='LI'){const cb=el.querySelector(':scope>input,:scope>p>input');el.replaceChildren(...cb?[cb]:[],ta,...[...el.children].filter(c=>/^[UO]L$/.test(c.tagName)))}
   else{const p=document.createElement('p');p.dataset.s=el.dataset.s;el.replaceWith(p);p.append(ta);el=p}
@@ -656,7 +656,7 @@ function askDeleteLine(el){
   const inner=[...el.querySelectorAll('[data-s]')],lead=l?.lead.match(/^\n*/)[0].length;
   const b=l?l.b+lead:+el.dataset.b,own=l?l.b+l.len-l.tail.length:+el.dataset.e,e=inner.length?+inner.at(-1).dataset.e:own;
   const cut=n.body.slice(b,e),name=snippet(n.body.slice(b,own).replace(MARKER,''));
-  confirmDelete(name?`Удалить «${name.length>80?name.slice(0,80).trim()+'…':name}»?`:'Удалить строку?',inner.length?`Вместе с вложенными: ${inner.length}.`:'',()=>{
+  confirmDelete(name?`Delete “${name.length>80?name.slice(0,80).trim()+'…':name}”?`:'Delete this line?',inner.length?`Nested lines that will be deleted too: ${inner.length}.`:'',()=>{
     const at=n.body.slice(b,e)===cut?b:n.body.indexOf(cut);if(at<0)return;
     const{from,to,rest}=gaps(n.body,at,at+cut.length);
     n.body=n.body.slice(0,from)+rest+n.body.slice(to);n.edited=Date.now();writeNode(n);render();
@@ -711,43 +711,43 @@ $('delBtn').innerHTML=IC.trash;
 function render(keepSpace){
   const path=[];for(let n=cur;n;n=n.parent)path.unshift(n);
   $('crumbs').innerHTML=path.map((n,i)=>n===root?(cur===root?`<h1 class="brand">${LOGO}${APP}</h1>`:`<button class="brand" data-go="${n.id}" aria-label="${APP}">${LOGO}<span>${APP}</span></button><span class="sep">/</span>`):i===path.length-1?`<span class="here">${esc(n.name)}</span>`:`<button data-go="${n.id}">${esc(n.name)}</button><span class="sep">/</span>`).join('');
-  const t=$('title');t.textContent=cur.name;t.contentEditable=cur===root?'false':'true';t.title=cur===root?'':'Нажми, чтобы переименовать';
+  const t=$('title');t.textContent=cur.name;t.contentEditable=cur===root?'false':'true';t.title=cur===root?'':'Click to rename';
   const st=stats(cur),e=eff(cur);let meta='';
-  if(cur!==root)meta+=cur.children.length?`<span class="pill s-${e}" title="Считается по подпунктам"><span class="d"></span>${LBL[e]}</span>`:`<button class="pill s-${e}" id="pillBtn" title="Сменить статус"><span class="d"></span>${LBL[e]} ▾</button>`;
-  if(cur!==root&&cur.children.length)meta+=`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done} из ${st.total} · ${st.pct}%</span>`;
-  if(st.block&&cur.children.length)meta+=`<span class="warn num">${st.block} ${st.block===1?'блокер':'блокера'}</span>`;
+  if(cur!==root)meta+=cur.children.length?`<span class="pill s-${e}" title="Calculated from subitems"><span class="d"></span>${LBL[e]}</span>`:`<button class="pill s-${e}" id="pillBtn" title="Change status"><span class="d"></span>${LBL[e]} ▾</button>`;
+  if(cur!==root&&cur.children.length)meta+=`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done} of ${st.total} · ${st.pct}%</span>`;
+  if(st.block&&cur.children.length)meta+=`<span class="warn num">${st.block} blocked</span>`;
   $('meta').innerHTML=meta;$('titlerow').hidden=cur===root;$('head').hidden=cur===root&&!meta;
-    $('kidsLabel').hidden=cur===root;$('grid').setAttribute('aria-label',cur===root?'Проекты':'Подпункты');
-  $('grid').innerHTML=`<label class="card add"><input id="newItem" placeholder="${cur===root?'+ Новый проект':'+ Новый подпункт'}" autocomplete="off"></label>`+cur.children.map(card).join('');
+    $('kidsLabel').hidden=cur===root;$('grid').setAttribute('aria-label',cur===root?'Projects':'Subitems');
+  $('grid').innerHTML=`<label class="card add"><input id="newItem" placeholder="${cur===root?'+ New project':'+ New subitem'}" autocomplete="off"></label>`+cur.children.map(card).join('');
   $('spaceSec').hidden=cur===root;
   if(keepSpace!==true)renderSpace();
   showEmpty();
   document.title=cur===root?APP:`${cur.name} · ${APP}`;
 }
 function showEmpty(){$('importSec').hidden=syncing||cur!==root||root.children.length>0||!!root.body.trim()}
-const ADD_LINE='<div class="newline"><button class="tool" data-new="- [ ] ">+ Галочка</button><button class="tool" data-new="">+ Текст</button></div>';
+const ADD_LINE='<div class="newline"><button class="tool" data-new="- [ ] ">+ Checkbox</button><button class="tool" data-new="">+ Text</button></div>';
 function renderSpace(){
   line=null;
-  const sp=$('space');$('editBtn').textContent=editing?'Готово':'Править';$('editBtn').classList.toggle('on',editing);
+  const sp=$('space');$('editBtn').textContent=editing?'Finish editing':'Edit';$('editBtn').classList.toggle('on',editing);
   sp.classList.toggle('editing',editing);
   if(editing){
-    sp.innerHTML=`<textarea id="ed" spellcheck="false" aria-label="Markdown пространства узла"></textarea><div class="edhint">**жирный** · [ссылка](https://…) · ![картинка](файл.png) · - [ ] задача · | таблица |</div>`;
+    sp.innerHTML=`<textarea id="ed" spellcheck="false" aria-label="Notes in Markdown"></textarea><div class="edhint">**bold** · [link](https://…) · ![image](file.png) · - [ ] task · | table |</div>`;
     const ed=$('ed');ed.value=cur.body;ed.style.height=Math.max(320,ed.scrollHeight+4)+'px';
     const n=cur;ed.addEventListener('input',()=>{n.body=ed.value.trimEnd();n.edited=Date.now();ed.style.height='auto';ed.style.height=Math.max(320,ed.scrollHeight+4)+'px';writeSoon(n)});
     ed.focus();return}
-  if(!cur.body.trim()){sp.innerHTML=`<div class="emptyspace">Здесь пусто. Заметки, ссылки, картинки, чек-листы этого узла живут здесь.</div>`+(hasMd?ADD_LINE:'<button class="tool" data-edit>Добавить заметку</button>');return}
+  if(!cur.body.trim()){sp.innerHTML=`<div class="emptyspace">Nothing here yet. Add notes, links, images and checklists.</div>`+(hasMd?ADD_LINE:'<button class="tool" data-edit>Add note</button>');return}
   sp.innerHTML='<div class="md" id="mdv"></div>'+(hasMd?ADD_LINE:'');renderMd(cur,$('mdv'));
 }
 function card(c){
   const e=eff(c),st=stats(c),has=c.children.length,k=counts(c.body);
-  const kids=c.children.slice(0,4).map(x=>`<li class="s-${eff(x)}"><span class="d"></span><span>${esc(x.name)}</span></li>`).join('')+(c.children.length>4?`<li><span></span><span>ещё ${c.children.length-4}</span></li>`:'');
+  const kids=c.children.slice(0,4).map(x=>`<li class="s-${eff(x)}"><span class="d"></span><span>${esc(x.name)}</span></li>`).join('')+(c.children.length>4?`<li><span></span><span>${c.children.length-4} more</span></li>`:'');
   const sn=snippet(c.body);
-  const badges=[k.links?`<span class="badge" title="Ссылки">${IC.link}${k.links}</span>`:'',k.imgs?`<span class="badge" title="Картинки">${IC.img}${k.imgs}</span>`:'',k.tasks?`<span class="badge" title="Чек-лист">${IC.task}${k.tasksDone}/${k.tasks}</span>`:'',(!k.links&&!k.imgs&&!k.tasks&&c.body.trim())?`<span class="badge" title="Есть заметки">${IC.note}</span>`:''].join('');
+  const badges=[k.links?`<span class="badge" title="Links">${IC.link}${k.links}</span>`:'',k.imgs?`<span class="badge" title="Images">${IC.img}${k.imgs}</span>`:'',k.tasks?`<span class="badge" title="Checklist">${IC.task}${k.tasksDone}/${k.tasks}</span>`:'',(!k.links&&!k.imgs&&!k.tasks&&c.body.trim())?`<span class="badge" title="Has notes">${IC.note}</span>`:''].join('');
   return `<div class="card s-${e}" data-id="${c.id}" tabindex="0" role="button" aria-label="${esc(c.name)}">
     <div class="chead"><span class="cname" title="${esc(c.name)}">${esc(c.name)}</span>
-      <button class="dotbtn ${has?'fixed':''}" data-dot="${c.id}" title="${has?LBL[e]+' — считается по подпунктам':LBL[e]+' — сменить статус'}" aria-label="Статус: ${LBL[e]}"><span></span></button></div>
+      <button class="dotbtn ${has?'fixed':''}" data-dot="${c.id}" title="${has?LBL[e]+', calculated from subitems':LBL[e]+', click to change'}" aria-label="Status: ${LBL[e]}"><span></span></button></div>
     ${has?`<ul class="kids">${kids}</ul>`:(sn?`<div class="snip">${esc(sn)}</div>`:'')}
-    <div class="cfoot">${has?`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done}/${st.total}</span>`:`<span>${LBL[e]}</span>`}<span class="badges">${badges}</span><button class="trash" data-del="${c.id}" title="Удалить" aria-label="Удалить «${esc(c.name)}»">${IC.trash}</button></div>
+    <div class="cfoot">${has?`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done}/${st.total}</span>`:`<span>${LBL[e]}</span>`}<span class="badges">${badges}</span><button class="trash" data-del="${c.id}" title="Delete" aria-label="Delete “${esc(c.name)}”">${IC.trash}</button></div>
   </div>`;
 }
 
@@ -783,7 +783,7 @@ function confirmDelete(title,text,fn){
 }
 function askDelete(n){
   const size=x=>x.children.reduce((k,c)=>k+1+size(c),0),inside=size(n);
-  confirmDelete(`Удалить «${n.name}»?`,inside?`Вместе с подпунктами: ${inside}.`:n.body.trim()?'Вместе с заметкой.':'',()=>deleteNode(n).then(()=>n===cur?go(n.parent):render()));
+  confirmDelete(`Delete “${n.name}”?`,inside?`Subitems that will be deleted too: ${inside}.`:n.body.trim()?'Its notes will be deleted too.':'',()=>deleteNode(n).then(()=>n===cur?go(n.parent):render()));
 }
 $('confirm').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 const statusItems=n=>['todo','prog','block','done'].map(s=>({html:`<span class="d s-${s}"></span>${LBL[s]}${n.status===s?' ✓':''}`,fn:()=>{closeMenu();setStatus(n,s);render()}}));
@@ -823,7 +823,7 @@ $('space').addEventListener('click',e=>{
 });
 $('moreBtn').addEventListener('click',e=>{
   e.stopPropagation();const[x,y]=at(e.currentTarget);
-  openMenu(x-140,y,[...installEvent?[{html:'Установить приложение',fn:()=>{closeMenu();installEvent.prompt();installEvent=null}}]:[],{html:'Скачать архив',fn:()=>{closeMenu();download()}},{html:'Загрузить папку с диска',fn:()=>{closeMenu();$('importInput').click()}}]);
+  openMenu(x-140,y,[...installEvent?[{html:'Install app',fn:()=>{closeMenu();installEvent.prompt();installEvent=null}}]:[],{html:'Download archive',fn:()=>{closeMenu();download()}},{html:'Load folder from disk',fn:()=>{closeMenu();$('importInput').click()}}]);
 });
 $('delBtn').onclick=()=>askDelete(cur);
 document.addEventListener('click',e=>{if(menuEl&&!menuEl.contains(e.target))closeMenu()});
@@ -855,9 +855,9 @@ const canAuto=()=>navigator.onLine&&loggedIn();
 function autoSync(check){clearTimeout(autoTimer);autoTimer=setTimeout(()=>{if((dirty||check)&&canAuto())sync(true)},1500)}
 async function sync(auto){
   if(syncing){again=true;return}
-  const btn=$('syncBtn');syncing=true;btn.disabled=true;btn.classList.add('busy');btn.setAttribute('aria-busy','true');btn.textContent='Синхронизирую…';$('err').hidden=true;showState();showEmpty();
-  try{if(!loggedIn())await login();const loaded=await syncDrive();if(loaded)note('Загружены изменения из Google Drive');else if(!auto)note('Синхронизировано с Google Drive')}
-  catch(e){if(!auto||navigator.onLine)fail(`Не удалось синхронизировать: ${e.message}`)}
+  const btn=$('syncBtn');syncing=true;btn.disabled=true;btn.classList.add('busy');btn.setAttribute('aria-busy','true');btn.textContent='Syncing…';$('err').hidden=true;showState();showEmpty();
+  try{if(!loggedIn())await login();const loaded=await syncDrive();if(loaded)note('Changes loaded from Google Drive');else if(!auto)note('Synced with Google Drive')}
+  catch(e){if(!auto||navigator.onLine)fail(`Could not sync: ${e.message}`)}
   finally{syncing=false;btn.classList.remove('busy');btn.removeAttribute('aria-busy');showState();showEmpty();if(again){again=false;autoSync()}}
 }
 $('syncBtn').onclick=()=>sync(false);
@@ -867,10 +867,10 @@ addEventListener('storage',e=>{if(e.key!=='token')return;const was=token?.user;l
 $('accountBtn').addEventListener('click',e=>{
   if(!loggedIn())return sync(false);
   e.stopPropagation();const[x,y]=at(e.currentTarget);
-  openMenu(x,y,[{html:'Выйти',fn:()=>{closeMenu();logout()}}]);
+  openMenu(x,y,[{html:'Sign out',fn:()=>{closeMenu();logout()}}]);
 });
 $('emptyImportBtn').onclick=()=>$('importInput').click();
-$('importInput').addEventListener('change',e=>{const files=e.target.files;if(files.length)importFolder(files).then(()=>note('Папка загружена'),fail);e.target.value=''});
+$('importInput').addEventListener('change',e=>{const files=e.target.files;if(files.length)importFolder(files).then(()=>note('Folder loaded'),fail);e.target.value=''});
 let installEvent=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
 addEventListener('appinstalled',()=>installEvent=null);
@@ -881,7 +881,7 @@ Promise.all(['tree','dirty','base','pushed'].map(dbGet)).then(([tree,d,b,p])=>{
   base=b??null;pushed=p;loadToken();initLogin();setTree(tree??emptyTree(),back?.path);setDirty(!!d);$('app').hidden=false;
   if(back?.token)return acceptToken(back.token).then(()=>sync(true));
   if(!back||back.silent)return enter();
-},e=>fail(`Не удалось открыть данные браузера: ${e.message}`));
+},e=>fail(`Could not open browser storage: ${e.message}`));
 </script>
 
 </html>
