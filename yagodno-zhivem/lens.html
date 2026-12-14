@@ -140,7 +140,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 #app{display:contents}
 #app[hidden]{display:none}
 .err{margin:0;padding:10px 14px;border-radius:8px;background:var(--block-soft);color:var(--fg);border:1px solid var(--block)}
-@media (max-width:640px){.top{flex-wrap:wrap}.crumbs,#note:not(:empty){flex-basis:100%}#note:empty{display:none}#accountBtn{flex:0 1 auto;max-width:calc(100% - 160px)}}
+@media (max-width:640px){.top{flex-wrap:wrap}.crumbs,#note:not(:empty){flex-basis:100%}#note:empty{display:none}#accountBtn{flex:0 1 auto;max-width:calc(100% - 220px)}}
 @media (max-width:520px){.grid{grid-template-columns:1fr}.space{padding:14px}}
 ::view-transition-group(zoom){animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -159,11 +159,11 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
     <span class="note" id="note" role="status"></span>
     <button class="tool" id="syncBtn">Синхронизировать</button>
     <button class="tool" id="accountBtn">Войти</button>
+    <button class="tool" id="moreBtn" aria-label="Действия">⋯</button>
   </div>
   <section class="head">
     <div class="titlerow">
       <h1 class="title" id="title"></h1>
-      <button class="tool" id="moreBtn" aria-label="Действия">⋯</button>
     </div>
     <div class="meta" id="meta"></div>
   </section>
