@@ -766,11 +766,13 @@ function go(target,fromCard){
   if(!target||target===cur)return;
   const up=isAncestor(target,cur),prev=cur;editing=false;
   const run=()=>{cur=target;render();window.scrollTo(0,0);
-    if(vt&&!reduce){if(!up)$('title').style.viewTransitionName='zoom';else{let c=prev;while(c.parent&&c.parent!==target)c=c.parent;const el=document.querySelector(`.card[data-id="${c.id}"]`);if(el)el.style.viewTransitionName='zoom'}}};
+    if(vt&&!reduce){$('title').style.viewTransitionName=up?'':'zoom';if(up){let c=prev;while(c.parent&&c.parent!==target)c=c.parent;const el=document.querySelector(`.card[data-id="${c.id}"]`);if(el)el.style.viewTransitionName='zoom'}}};
   if(!vt||reduce){run();return}
   if(!up&&fromCard)fromCard.style.viewTransitionName='zoom';
   if(up)$('title').style.viewTransitionName='zoom';
-  document.startViewTransition(run).finished.finally(()=>document.querySelectorAll('[style*="view-transition-name"]').forEach(el=>el.style.viewTransitionName=''));
+  const{ready,finished}=document.startViewTransition(run);
+  ready.catch(()=>{});
+  finished.finally(()=>document.querySelectorAll('[style*="view-transition-name"]').forEach(el=>el.style.viewTransitionName=''));
 }
 
 /* ---------- menus ---------- */
