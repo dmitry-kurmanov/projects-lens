@@ -15,16 +15,16 @@
 /* Layout: one focused node at a time — breadcrumb rail, node header, grid of child cards, then the node's own space (rendered Markdown). */
 :root{
   --bg:#f6f7f9; --surface:#ffffff; --fg:#1b2230; --muted:#677184; --line:#dfe3ea; --accent:#2f5bd3; --code:#eef1f6;
-  --done:#2f9e61; --done-soft:#e6f4ec; --prog:#d48a11; --prog-soft:#fbf1dc; --block:#d2433b; --block-soft:#fbe6e4; --todo:#a3abb9; --todo-soft:#f0f2f5;
+  --done:#2f9e61; --done-soft:#e6f4ec; --prog:#d48a11; --prog-soft:#fbf1dc; --danger:#d2433b; --danger-soft:#fbe6e4; --todo:#a3abb9; --todo-soft:#f0f2f5;
   --f-display:"Unbounded","Onest",system-ui,sans-serif; --f-body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
   --r:12px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#12151b; --surface:#1a1f28; --fg:#e7eaf0; --muted:#8c96a8; --line:#2a313d; --accent:#7c9bff; --code:#222833;
-  --done:#4cc184; --done-soft:#17301f; --prog:#f0aa3c; --prog-soft:#33280f; --block:#f06a62; --block-soft:#3a1c1a; --todo:#6b7486; --todo-soft:#222833; color-scheme:dark}}
+  --done:#4cc184; --done-soft:#17301f; --prog:#f0aa3c; --prog-soft:#33280f; --danger:#f06a62; --danger-soft:#3a1c1a; --todo:#6b7486; --todo-soft:#222833; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#12151b; --surface:#1a1f28; --fg:#e7eaf0; --muted:#8c96a8; --line:#2a313d; --accent:#7c9bff; --code:#222833;
-  --done:#4cc184; --done-soft:#17301f; --prog:#f0aa3c; --prog-soft:#33280f; --block:#f06a62; --block-soft:#3a1c1a; --todo:#6b7486; --todo-soft:#222833; color-scheme:dark}
+  --done:#4cc184; --done-soft:#17301f; --prog:#f0aa3c; --prog-soft:#33280f; --danger:#f06a62; --danger-soft:#3a1c1a; --todo:#6b7486; --todo-soft:#222833; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5}
@@ -49,27 +49,26 @@ button:focus-visible,[contenteditable]:focus-visible,textarea:focus-visible,inpu
 .tool.on{color:var(--accent);border-color:var(--accent)}
 
 .head{display:flex;flex-direction:column;gap:10px}
-.head[hidden],.titlerow[hidden],.label[hidden]{display:none}
+.head[hidden],.label[hidden]{display:none}
 .titlerow{display:flex;align-items:flex-start;gap:12px}
 .title{font-family:var(--f-display);font-weight:600;font-size:clamp(22px,4vw,32px);line-height:1.15;text-wrap:balance;margin:0;min-width:0;flex:1;outline:none;border-radius:6px;overflow-wrap:anywhere}
 .title[contenteditable="true"]{cursor:text}
 .title[contenteditable="true"]:hover{background:var(--surface)}
 .meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
-.s-done{--c:var(--done);--cs:var(--done-soft)} .s-prog{--c:var(--prog);--cs:var(--prog-soft)} .s-block{--c:var(--block);--cs:var(--block-soft)} .s-todo{--c:var(--todo);--cs:var(--todo-soft)}
+.s-done{--c:var(--done);--cs:var(--done-soft)} .s-prog{--c:var(--prog);--cs:var(--prog-soft)} .s-todo{--c:var(--todo);--cs:var(--todo-soft)}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;font-size:12px;font-weight:500;letter-spacing:.02em;background:var(--cs);color:var(--fg)}
 .pill .d{width:8px;height:8px;border-radius:50%;background:var(--c)}
 button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 .bar{flex:0 1 220px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--done);transition:width .3s}
 .num{font-variant-numeric:tabular-nums}
-.warn{color:var(--block);font-weight:500}
 
 .label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:10px}
 .label .grow{flex:1;height:1px;background:var(--line)}
 .grid{display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .card{position:relative;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 12px 16px;display:flex;flex-direction:column;gap:10px;min-width:0;transition:border-color .15s;cursor:zoom-in}
 .card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;background:linear-gradient(90deg,var(--c) 4px,transparent 0);pointer-events:none}
-.card.s-prog,.card.s-block{background:var(--cs)}
+.card.s-prog{background:var(--cs)}
 .card:hover{border-color:var(--c)}
 .chead{display:flex;align-items:flex-start;gap:8px}
 .cname{font-weight:600;font-size:15px;flex:1;min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
@@ -89,7 +88,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 .badge svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .trash{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:7px;margin:-6px -6px -6px auto;color:var(--muted);opacity:.6}
 .trash svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.trash:hover,.trash:focus-visible{opacity:1;color:var(--block);background:var(--block-soft)}
+.trash:hover,.trash:focus-visible{opacity:1;color:var(--danger);background:var(--danger-soft)}
 @media(pointer:coarse){.trash{width:40px;height:40px;margin:-12px -12px -12px auto}}
 .titlerow .trash{width:36px;height:36px;margin:0}.titlerow .trash svg{width:18px;height:18px}
 .add{border:1px dashed var(--line);background:transparent;justify-content:center;align-items:center;min-height:88px;cursor:text}
@@ -147,14 +146,14 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 #confirm b{font-size:17px;line-height:1.35;overflow-wrap:anywhere}
 #confirm p{margin:0;font-size:14px;color:var(--muted)}
 #confirm .actions{justify-content:flex-end;margin-top:8px}
-.tool.danger{background:var(--block);border-color:var(--block);color:var(--bg)}
+.tool.danger{background:var(--danger);border-color:var(--danger);color:var(--bg)}
 .menu{position:fixed;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 8px 28px rgba(0,0,0,.16);display:flex;flex-direction:column;min-width:180px}
 .menu button{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;font-size:14px;text-align:left}
 .menu button:hover{background:var(--bg)}
 .menu .d{width:9px;height:9px;border-radius:50%;background:var(--c)}
 .menu svg{width:17px;height:17px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
-.menu .danger{color:var(--block)}
+.menu .danger{color:var(--danger)}
 .menu .note{font-size:12px;color:var(--muted);padding:6px 10px}
 
 .gate[hidden]{display:none}
@@ -169,7 +168,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 @keyframes spin{to{transform:rotate(360deg)}}
 #app{display:contents}
 #app[hidden]{display:none}
-.err{margin:0;padding:10px 14px;border-radius:8px;background:var(--block-soft);color:var(--fg);border:1px solid var(--block)}
+.err{margin:0;padding:10px 14px;border-radius:8px;background:var(--danger-soft);color:var(--fg);border:1px solid var(--danger)}
 @media (max-width:640px){button.brand span{display:none}.crumbs button.brand{padding-right:4px}.top{flex-wrap:wrap}.crumbs,#note:not(:empty){flex-basis:100%}#note:empty{display:none}#accountBtn{flex:0 1 auto;max-width:calc(100% - 220px)}}
 @media (max-width:520px){.grid{grid-template-columns:1fr}.space{padding:14px}}
 ::view-transition-group(zoom){animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
@@ -192,7 +191,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
     <button class="tool" id="moreBtn" aria-label="Actions">⋯</button>
   </div>
   <section class="head" id="head">
-    <div class="titlerow" id="titlerow">
+    <div class="titlerow">
       <h1 class="title" id="title"></h1>
       <button class="trash" id="delBtn" title="Delete" aria-label="Delete item"></button>
     </div>
@@ -219,14 +218,14 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 <script src="https://accounts.google.com/gsi/client"></script>
 <script>
 /* ---------- model ---------- */
-const LBL={todo:'Not started',prog:'In progress',block:'Blocked',done:'Done'};
-const TO_FILE={todo:'todo',prog:'in-progress',block:'blocked',done:'done'};
-const FROM_FILE={todo:'todo','in-progress':'prog',blocked:'block',done:'done'};
+const LBL={todo:'Not started',prog:'In progress',done:'Done'};
+const TO_FILE={todo:'todo',prog:'in-progress',done:'done'};
+const FROM_FILE={todo:'todo','in-progress':'prog',blocked:'prog',done:'done'};
 let uid=0;
 function leaves(n){return n.children.length?n.children.flatMap(leaves):[n]}
 function eff(n){if(!n.children.length)return n.status;const s=n.children.map(eff);
-  if(s.every(x=>x==='done'))return'done';if(s.every(x=>x==='todo'))return'todo';if(s.every(x=>x==='todo'||x==='block'))return'block';return'prog'}
-function stats(n){const l=leaves(n),d=l.filter(x=>x.status==='done').length,b=l.filter(x=>x.status==='block').length;return{total:l.length,done:d,block:b,pct:l.length?Math.round(d/l.length*100):0}}
+  if(s.every(x=>x==='done'))return'done';if(s.every(x=>x==='todo'))return'todo';return'prog'}
+function stats(n){const l=leaves(n),d=l.filter(x=>x.status==='done').length;return{total:l.length,done:d,pct:l.length?Math.round(d/l.length*100):0}}
 function find(n,id){if(n.id===id)return n;for(const c of n.children){const r=find(c,id);if(r)return r}return null}
 function safeName(s){return s.replace(/[\/\\:*?"<>|]/g,'-').trim()||'Untitled'}
 
@@ -720,8 +719,7 @@ function render(keepSpace){
   const st=stats(cur),e=eff(cur);let meta='';
   if(cur!==root)meta+=cur.children.length?`<span class="pill s-${e}" title="Calculated from subitems"><span class="d"></span>${LBL[e]}</span>`:`<button class="pill s-${e}" id="pillBtn" title="Change status"><span class="d"></span>${LBL[e]} ▾</button>`;
   if(cur!==root&&cur.children.length)meta+=`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done} of ${st.total} · ${st.pct}%</span>`;
-  if(st.block&&cur.children.length)meta+=`<span class="warn num">${st.block} blocked</span>`;
-  $('meta').innerHTML=meta;$('titlerow').hidden=cur===root;$('head').hidden=cur===root&&!meta;
+  $('meta').innerHTML=meta;$('head').hidden=cur===root;
     $('kidsLabel').hidden=cur===root;$('grid').setAttribute('aria-label',cur===root?'Projects':'Subitems');
   $('grid').innerHTML=`<label class="card add"><input id="newItem" placeholder="${cur===root?'+ New project':'+ New subitem'}" autocomplete="off"></label>`+cur.children.map(card).join('');
   $('spaceSec').hidden=cur===root;
@@ -791,7 +789,7 @@ function askDelete(n){
   confirmDelete(`Delete “${n.name}”?`,inside?`Subitems that will be deleted too: ${inside}.`:n.body.trim()?'Its notes will be deleted too.':'',()=>deleteNode(n).then(()=>n===cur?go(n.parent):render()));
 }
 $('confirm').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
-const statusItems=n=>['todo','prog','block','done'].map(s=>({html:`<span class="d s-${s}"></span>${LBL[s]}${n.status===s?' ✓':''}`,fn:()=>{closeMenu();setStatus(n,s);render()}}));
+const statusItems=n=>['todo','prog','done'].map(s=>({html:`<span class="d s-${s}"></span>${LBL[s]}${n.status===s?' ✓':''}`,fn:()=>{closeMenu();setStatus(n,s);render()}}));
 function at(el){const r=el.getBoundingClientRect();return[r.left,r.bottom+6]}
 
 /* ---------- events ---------- */
