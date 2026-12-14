@@ -36,6 +36,8 @@ button:focus-visible,[contenteditable]:focus-visible,textarea:focus-visible,inpu
 .crumbs .here{color:var(--fg);font-weight:500;padding:4px 6px}
 .tool{padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;color:var(--muted);background:var(--surface);white-space:nowrap}
 .tool:hover{color:var(--fg);border-color:var(--muted)}
+.tool.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+#accountBtn{max-width:240px;overflow:hidden;text-overflow:ellipsis}
 .tool.on{color:var(--accent);border-color:var(--accent)}
 
 .head{display:flex;flex-direction:column;gap:10px}
@@ -133,6 +135,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 #app{display:contents}
 #app[hidden]{display:none}
 .err{margin:0;padding:10px 14px;border-radius:8px;background:var(--block-soft);color:var(--fg);border:1px solid var(--block)}
+@media (max-width:640px){.top{flex-wrap:wrap}.crumbs,#note:not(:empty){flex-basis:100%}#note:empty{display:none}#accountBtn{flex:0 1 auto;max-width:calc(100% - 160px)}}
 @media (max-width:520px){.grid{grid-template-columns:1fr}.space{padding:14px}}
 ::view-transition-group(zoom){animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -142,25 +145,25 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
   <p class="err" id="err" role="alert" hidden></p>
   <section class="gate" id="login" hidden>
     <h1 class="title">Ягодно Живём</h1>
-    <p>Чтобы синхронизировать с Google Drive, войди в Google. Планы попадут в папку «Yagodno Zhivem».</p>
-    <div class="actions"><button class="tool" id="loginBtn">Войти через Google</button><button class="tool" id="cancelLoginBtn">Отмена</button></div>
+    <p>Войди в Google, и планы синхронизируются с папкой «Yagodno Zhivem» в Google Drive. Без входа они хранятся только в этом браузере.</p>
+    <div class="actions"><button class="tool primary" id="loginBtn">Войти через Google</button><button class="tool" id="skipLoginBtn">Продолжить без входа</button></div>
   </section>
   <div id="app" hidden>
   <section class="gate" id="importSec" hidden>
-    <p>Планов пока нет. Загрузи их из Google Drive или с диска, или начни с нового проекта ниже.</p>
-    <div class="actions"><button class="tool" id="emptyPullBtn">Загрузить из Google Drive</button><button class="tool" id="emptyImportBtn">Загрузить папку с диска</button></div>
+    <p>Планов пока нет. Начни с нового проекта ниже или загрузи папку с диска.</p>
+    <div class="actions"><button class="tool" id="emptyImportBtn">Загрузить папку с диска</button></div>
   </section>
   <input type="file" id="importInput" class="vh" webkitdirectory multiple tabindex="-1" aria-hidden="true">
   <div class="top">
     <nav class="crumbs" id="crumbs" aria-label="Путь"></nav>
     <span class="note" id="note" role="status"></span>
     <button class="tool" id="syncBtn">Синхронизировать</button>
-    <button class="tool" id="dataBtn">Данные</button>
+    <button class="tool" id="accountBtn">Войти</button>
   </div>
   <section class="head">
     <div class="titlerow">
       <h1 class="title" id="title"></h1>
-      <button class="tool" id="moreBtn" aria-label="Действия с узлом">⋯</button>
+      <button class="tool" id="moreBtn" aria-label="Действия">⋯</button>
     </div>
     <div class="meta" id="meta"></div>
   </section>
@@ -195,7 +198,7 @@ function stats(n){const l=leaves(n),d=l.filter(x=>x.status==='done').length,b=l.
 function find(n,id){if(n.id===id)return n;for(const c of n.children){const r=find(c,id);if(r)return r}return null}
 function safeName(s){return s.replace(/[\/\\:*?"<>|]/g,'-').trim()||'Без названия'}
 
-/* ---------- local first: the tree lives in IndexedDB; Sync pushes it one way to Google Drive (node = folder, its space = README.md) ---------- */
+/* ---------- local first: the tree lives in IndexedDB; Sync merges it with Google Drive (node = folder, its space = README.md) ---------- */
 const CLIENT_ID='366544080411-9k8btnj5rsic3tddthi0kk6vg5l3vuh1.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive.file';
 const ROOT_NAME='Yagodno Zhivem';
@@ -216,24 +219,36 @@ function serialize(n){
   return(head+(n.body?(head?'\n':'')+n.body+'\n':'')).replace(/\n/g,n.eol);
 }
 const byOrder=(a,b)=>(isNaN(a.order)?Infinity:a.order)-(isNaN(b.order)?Infinity:b.order)||a.dirName.localeCompare(b.dirName);
-function toNode(o,parent){
+const isNew=id=>id.startsWith('new-');
+const newId=()=>'new-'+crypto.randomUUID();
+function fill(n,o){
   const{fm,body,eol}=parseFile(o.text);
-  const n={id:++uid,dirName:o.name,parent,fm,body,eol,name:fmGet(fm,'title')||o.name,status:FROM_FILE[fmGet(fm,'status')]||'todo',order:Number(fmGet(fm,'order')),children:[]};
+  return Object.assign(n,{fid:o.id??newId(),dirName:o.name,fm,body,eol,edited:o.edited,name:fmGet(fm,'title')||o.name,status:FROM_FILE[fmGet(fm,'status')]||'todo',order:Number(fmGet(fm,'order'))});
+}
+function toNode(o,parent){
+  const n=fill({id:++uid,parent},o);
   n.children=o.children.map(c=>toNode(c,n)).sort(byOrder);
   return n;
 }
-const toPlain=n=>({name:n.dirName,text:serialize(n),children:n.children.map(toPlain)});
+const toPlain=n=>({id:n.fid,name:n.dirName,text:serialize(n),edited:n.edited,children:n.children.map(toPlain)});
 const emptyTree=()=>({name:ROOT_NAME,text:'',children:[]});
 function setTree(plain,path=[]){uid=0;root=toNode(plain,null);cur=nodeAt(path);render()}
 
 const db=new Promise((res,rej)=>{const r=indexedDB.open('plan-lens',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 async function dbGet(k){const d=await db;return new Promise((res,rej)=>{const r=d.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-async function dbSet(k,v){const d=await db;return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+async function dbSet(o){const d=await db;return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite'),kv=t.objectStore('kv');for(const k in o)kv.put(o[k],k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
 
-let saveTimer=null,version=0,dirty=false;
-function setDirty(v){dirty=v;const b=$('syncBtn');if(syncing)return;b.disabled=!v;b.textContent=v?'Синхронизировать':'Синхронизировано';b.title=!v?'Всё отправлено в Google Drive':navigator.onLine?'Есть изменения, которых нет в Google Drive':'Нет сети: изменения отправятся, когда она появится'}
-async function flush(){if(saveTimer){clearTimeout(saveTimer);saveTimer=null}await dbSet('tree',toPlain(root)).catch(fail)}
-function save(){version++;setDirty(true);dbSet('dirty',true).catch(fail);clearTimeout(saveTimer);saveTimer=setTimeout(flush,300);autoSync()}
+let saveTimer=null,version=0,dirty=false,base=null,pushed;
+function setDirty(v){dirty=v;showState()}
+function showState(){
+  const on=loggedIn(),net=navigator.onLine,a=$('accountBtn'),b=$('syncBtn');
+  a.textContent=on?`Вход: ${token.user??'Google'}`:'Войти';a.title=on?token.user??'':net?'Войти в Google и синхронизировать':'Нет сети';a.disabled=syncing||!on&&!net;
+  if(syncing)return;
+  b.disabled=!net||on&&!dirty;b.textContent=!net?'Нет сети':on&&!dirty?'Синхронизировано':'Синхронизировать';
+  b.title=!net?'Изменения отправятся, когда появится сеть':!on?'Войти в Google и синхронизировать':dirty?'Есть изменения, которых нет в Google Drive':'Всё отправлено в Google Drive';
+}
+async function flush(){if(saveTimer){clearTimeout(saveTimer);saveTimer=null}await dbSet({tree:toPlain(root),base,dirty}).catch(fail)}
+function save(){version++;setDirty(true);dbSet({dirty}).catch(fail);clearTimeout(saveTimer);saveTimer=setTimeout(flush,300);autoSync()}
 const writeNode=save,writeSoon=save;
 const pathOf=n=>n.parent?[...pathOf(n.parent),n.dirName]:[];
 function nodeAt(path){let n=root;for(const p of path){const c=n.children.find(x=>x.dirName===p);if(!c)break;n=c}return n}
@@ -243,37 +258,51 @@ async function createChild(p,name){
   if(p.children.some(c=>c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`${p===root?'Проект':'Подпункт'} «${dirName}» уже есть`);
   const order=Math.max(-1,...p.children.map(c=>c.order).filter(x=>!isNaN(x)))+1;
   const fm=['status: todo',`order: ${order}`];if(dirName!==name)fm.push(`title: ${JSON.stringify(name)}`);
-  p.children.push({id:++uid,dirName,parent:p,fm,body:'',eol:p.eol,name,status:'todo',order,children:[]});save();
+  p.children.push({id:++uid,fid:newId(),dirName,parent:p,fm,body:'',eol:p.eol,name,status:'todo',order,children:[]});save();
 }
 async function renameNode(n,name){
   const dirName=safeName(name);
   if(n.parent.children.some(c=>c!==n&&c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`${n.parent===root?'Проект':'Подпункт'} «${dirName}» уже есть`);
-  n.name=name;n.dirName=dirName;fmSet(n.fm,'title',dirName===name?null:JSON.stringify(name));save();
+  n.name=name;n.dirName=dirName;fmSet(n.fm,'title',dirName===name?null:JSON.stringify(name));fmSet(n.fm,'renamed',new Date().toISOString());save();
 }
 async function deleteNode(n){n.parent.children=n.parent.children.filter(c=>c!==n);save()}
 
-let token=null,tokenWait,gate=null,gateDone,gateFail;
-function saveToken(t){token=t;try{sessionStorage.setItem('token',JSON.stringify(t))}catch{}}
-function loadToken(){try{const t=JSON.parse(sessionStorage.getItem('token'));if(t&&t.exp>Date.now()+60000)token=t}catch{}}
-const tokenClient=typeof google!=='undefined'&&google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,
-  callback:r=>r.error?tokenWait.rej(new Error(r.error_description||r.error)):(saveToken({v:r.access_token,exp:Date.now()+r.expires_in*1000}),tokenWait.res()),
-  error_callback:e=>tokenWait.rej(new Error(e.message||e.type))});
-function login(){return new Promise((res,rej)=>{tokenWait={res,rej};tokenClient.requestAccessToken()})}
-function closeGate(){$('login').hidden=true;$('app').hidden=false;gate=null}
-function needLogin(){
-  if(!tokenClient)return Promise.reject(new Error('не загрузился вход Google, проверь сеть'));
-  if(!gate){gate=new Promise((res,rej)=>{gateDone=res;gateFail=rej});$('app').hidden=true;$('login').hidden=false;$('loginBtn').focus()}
-  return gate;
+let token=null,tokenWait,tokenClient=null,expiry;
+const LOGIN_ERROR={popup_closed:'окно входа закрыто',popup_failed_to_open:'браузер не дал открыть окно входа'};
+const loggedIn=()=>token?.exp>Date.now()+60000;
+function saveToken(t){token=t;try{if(t)localStorage.setItem('token',JSON.stringify(t));else localStorage.removeItem('token')}catch{}watchExpiry()}
+function loadToken(){try{token=JSON.parse(localStorage.getItem('token'))}catch{}watchExpiry()}
+function watchExpiry(){clearTimeout(expiry);if(loggedIn())expiry=setTimeout(showState,token.exp-Date.now()-59000)}
+function initLogin(){
+  if(tokenClient||typeof google==='undefined')return;
+  tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,
+    callback:r=>r.error?tokenWait.rej(new Error(r.error_description||r.error)):tokenWait.res(r),
+    error_callback:e=>tokenWait.rej(new Error(LOGIN_ERROR[e.type]??e.message??e.type))});
 }
+function loadLogin(){
+  initLogin();if(tokenClient)return;
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=initLogin;document.head.appendChild(s);
+}
+async function login(){
+  if(!tokenClient){loadLogin();if(!tokenClient)throw new Error('вход Google ещё не загрузился, проверь сеть и попробуй ещё раз')}
+  const r=await new Promise((res,rej)=>{tokenWait={res,rej};tokenClient.requestAccessToken(token?.user?{login_hint:token.user}:{})});
+  rootId=undefined;saveToken({v:r.access_token,exp:Date.now()+r.expires_in*1000});
+  const about=await driveFetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)').then(r=>r.json()).catch(()=>null);
+  saveToken({...token,user:about?.user?.emailAddress});showState();
+}
+function logout(){saveToken(null);rootId=undefined;showState()}
+function showLogin(v){$('login').hidden=!v;$('app').hidden=v;if(v){$('loginBtn').textContent=token?.user?`Войти как ${token.user}`:'Войти через Google';$('loginBtn').focus()}}
 async function driveFetch(url,opt={}){
-  if(!token||token.exp<Date.now()+30000){token=null;await needLogin()}
+  if(!loggedIn())throw new Error('вход в Google закончился, войди ещё раз');
   const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+token.v}});
-  if(r.status===401){token=null;return driveFetch(url,opt)}
-  if(!r.ok)throw new Error((await r.json().catch(()=>null))?.error?.message||r.statusText);
+  if(r.status===401){saveToken({...token,exp:0});showState();return driveFetch(url,opt)}
+  if(!r.ok)throw Object.assign(new Error((await r.json().catch(()=>null))?.error?.message||r.statusText),{status:r.status});
   return r;
 }
 const json=o=>({headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
 const createFolder=async(name,parent)=>(await driveFetch(FILES+'?fields=id',{method:'POST',...json({name,mimeType:FOLDER,...parent&&{parents:[parent]}})})).json();
+const renameFolder=(id,name)=>driveFetch(`${FILES}/${id}?fields=id`,{method:'PATCH',...json({name})});
+const getFile=id=>driveFetch(`${FILES}/${id}?fields=id,name,mimeType,parents,modifiedTime,trashed`).then(r=>r.json(),e=>{if(e.status===404)return null;throw e});
 const trash=id=>driveFetch(`${FILES}/${id}?fields=id`,{method:'PATCH',...json({trashed:true})});
 async function createText(parent,name,text){
   const fd=new FormData();
@@ -281,7 +310,10 @@ async function createText(parent,name,text){
   fd.append('file',new Blob([text],{type:'text/markdown'}));
   return(await driveFetch(UPLOAD+'?uploadType=multipart&fields=id,modifiedTime',{method:'POST',body:fd})).json();
 }
-const updateText=async(id,text)=>(await driveFetch(`${UPLOAD}/${id}?uploadType=media&fields=id,modifiedTime`,{method:'PATCH',headers:{'Content-Type':'text/markdown'},body:text})).json();
+async function updateText({id,m},text){
+  if((await getFile(id))?.modifiedTime!==m)throw Object.assign(new Error('данные в Google Drive меняются прямо сейчас, попробуй ещё раз'),{stale:true});
+  return(await driveFetch(`${UPLOAD}/${id}?uploadType=media&fields=id,modifiedTime`,{method:'PATCH',headers:{'Content-Type':'text/markdown'},body:text})).json();
+}
 async function findRoot(){
   const q=new URLSearchParams({q:`name='${ROOT_NAME}' and mimeType='${FOLDER}' and 'root' in parents and trashed=false`,orderBy:'createdTime',fields:'files(id)'});
   const{files}=await(await driveFetch(FILES+'?'+q)).json();
@@ -293,11 +325,14 @@ async function listChildren(parents){
     if(page)q.set('pageToken',page);const r=await(await driveFetch(FILES+'?'+q)).json();files.push(...r.files);page=r.nextPageToken}while(page);
   return files;
 }
-async function driveTree(){
-  rootId??=await findRoot();
-  const kids=new Map();
+async function driveTree(known){
+  const kids=new Map(),seen=new Set();
   for(let level=[rootId];level.length;){
     const found=(await Promise.all(Array.from({length:Math.ceil(level.length/40)},(_,i)=>listChildren(level.slice(i*40,i*40+40))))).flat();
+    for(const f of found)seen.add(f.id);
+    /* files.list can lag behind writes, so a known file missing from it is checked by id before it counts as deleted */
+    const missing=level.flatMap(p=>[...known.get(p)??[]].filter(id=>!seen.has(id)).map(async id=>{const f=await getFile(id);return f&&!f.trashed&&f.parents?.includes(p)?f:null}));
+    found.push(...(await Promise.all(missing)).filter(Boolean));
     for(const f of found)for(const p of f.parents??[]){if(!kids.has(p))kids.set(p,[]);kids.get(p).push(f)}
     level=found.filter(f=>f.mimeType===FOLDER).map(f=>f.id);
   }
@@ -306,36 +341,147 @@ async function driveTree(){
 const isReadme=f=>f.name===README&&f.mimeType!==FOLDER;
 const isNode=f=>f.mimeType===FOLDER&&!f.name.startsWith('.');
 
-async function push(){
-  await flush();
-  const at=version,kids=await driveTree(),pushed=await dbGet('pushed')??{},next={};
-  const visit=async(plain,folderId)=>{
-    const own=kids.get(folderId)??[],readme=own.find(isReadme),prev=readme&&pushed[readme.id];
-    let f=readme;
-    if(!readme){if(plain.text)f=await createText(folderId,README,plain.text)}
-    else if(!(prev?.t===plain.text&&prev.m===readme.modifiedTime))f=await updateText(readme.id,plain.text);
-    if(f)next[f.id]={t:plain.text,m:f.modifiedTime};
-    const folders=own.filter(isNode),names=new Set(plain.children.map(c=>c.name));
-    await Promise.all([
-      ...folders.filter(d=>!names.has(d.name)).map(d=>trash(d.id)),
-      ...plain.children.map(async c=>visit(c,(folders.find(d=>d.name===c.name)??await createFolder(c.name,folderId)).id)),
-    ]);
-  };
-  await visit(toPlain(root),rootId);
-  await dbSet('pushed',next);
-  if(version===at){setDirty(false);await dbSet('dirty',false)}
+/* ---------- merge: base = what Google Drive held after the last sync ---------- */
+function lcs(a,b){
+  const w=b.length+1,t=new Uint32Array((a.length+1)*w),pairs=[];
+  for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)t[i*w+j]=a[i]===b[j]?t[(i+1)*w+j+1]+1:Math.max(t[(i+1)*w+j],t[i*w+j+1]);
+  for(let i=0,j=0;i<a.length&&j<b.length;)if(a[i]===b[j])pairs.push([i++,j++]);else if(t[(i+1)*w+j]>=t[i*w+j+1])i++;else j++;
+  return pairs;
 }
-async function pull(){
-  const kids=await driveTree(),pushed={};
-  const build=async(id,name)=>{
-    const own=kids.get(id)??[],readme=own.find(isReadme);
-    const[text,children]=await Promise.all([readme?(await driveFetch(`${FILES}/${readme.id}?alt=media`)).text():'',Promise.all(own.filter(isNode).map(f=>build(f.id,f.name)))]);
-    if(readme)pushed[readme.id]={t:text,m:readme.modifiedTime};
-    return{name,text,children};
+function hunks(a,b,side){
+  const out=[];let i=0,j=0;
+  for(const[x,y]of[...lcs(a,b),[a.length,b.length]]){if(x>i||y>j)out.push({s:i,e:x,lines:b.slice(j,y),side});i=x+1;j=y+1}
+  return out;
+}
+const day=t=>new Date(t).toLocaleDateString('ru-RU');
+const minute=t=>new Date(t).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'});
+const byDate=(a,b)=>new Date(a.at)-new Date(b.at);
+function mergeLines(was,l,r){
+  const a=l.text?l.text.split('\n'):[],b=r.text?r.text.split('\n'):[],o=was==null?lcs(a,b).map(([i])=>a[i]):was?was.split('\n'):[];
+  const all=[...hunks(o,a,0),...hunks(o,b,1)].sort((x,y)=>x.s-y.s||x.e-y.e),out=[];
+  let pos=0;
+  for(let i=0;i<all.length;){
+    const s=all[i].s,group=[all[i++]];let e=group[0].e;
+    while(i<all.length&&(all[i].s<e||all[i].s===s&&all[i].e===s)){e=Math.max(e,all[i].e);group.push(all[i++])}
+    out.push(...o.slice(pos,s));pos=e;
+    const[mine,theirs]=[0,1].map(side=>{
+      const own=group.filter(h=>h.side===side);if(!own.length)return null;
+      const lines=[];let k=s;for(const h of own){lines.push(...o.slice(k,h.s),...h.lines);k=h.e}
+      return[...lines,...o.slice(k,e)];
+    });
+    if(!mine||!theirs)out.push(...mine??theirs);
+    else if(mine.join('\n')===theirs.join('\n')||!theirs.length)out.push(...mine);
+    else if(!mine.length)out.push(...theirs);
+    else out.push(...[{at:l.at,lines:mine},{at:r.at,lines:theirs}].sort(byDate).flatMap(v=>['','***','',`**Вариант от ${minute(v.at)}**`,'',...v.lines.join('\n').replace(/^(\s*\n)+|\s+$/g,'').split('\n')]),'','***','');
+  }
+  return[...out,...o.slice(pos)].join('\n').trim();
+}
+const pick=(b,l,r)=>l===b?r:l;
+function fmBlocks(fm){const m=new Map();let k='';for(const x of fm){k=x.match(/^([^\s:#-][^:]*):/)?.[1]??k;m.set(k,m.has(k)?m.get(k)+'\n'+x:x)}return m}
+function mergeContent(b,l,r){
+  const same=(x,y)=>x.name===y.name&&x.text===y.text;
+  if(same(l,r)||b&&same(b,r))return{name:l.name,text:l.text};
+  if(b&&same(b,l))return{name:r.name,text:r.text};
+  const was=b?b.text:r.was,[B,L,R]=[was??'',l.text,r.text].map(parseFile);
+  const title=(p,o)=>fmGet(p.fm,'title')||o.name,tl=title(L,l),tr=title(R,r),tb=b?title(B,b):null;
+  const al=fmGet(L.fm,'renamed')??new Date().toISOString(),ar=fmGet(R.fm,'renamed')??r.readme?.m??new Date().toISOString();
+  const name=tl===tr||tb===tr||tb===null?tl:tb===tl?tr:[{at:al,t:tl},{at:ar,t:tr}].sort(byDate).map(v=>`${v.t} (${day(v.at)})`).join(' | ');
+  const[fb,fl,fr]=[B,L,R].map(p=>fmBlocks(p.fm)),fm=[];
+  for(const k of new Set([...fl.keys(),...fr.keys()])){const v=was==null?fl.get(k)??fr.get(k):pick(fb.get(k),fl.get(k),fr.get(k));if(v!==undefined)fm.push(...v.split('\n'))}
+  const dirName=safeName(name),renamed=[fmGet(L.fm,'renamed'),fmGet(R.fm,'renamed')].filter(Boolean).sort().pop();
+  fmSet(fm,'title',dirName===name?null:JSON.stringify(name));fmSet(fm,'renamed',renamed);
+  const body=mergeLines(was==null&&L.body&&R.body?null:B.body,{text:L.body,at:l.edited??Date.now()},{text:R.body,at:r.readme?.m??Date.now()});
+  return{name:dirName,text:serialize({fm,body,eol:L.eol})};
+}
+function index(tree){const m=new Map(),walk=n=>n.children.forEach(c=>{m.set(c.id,c);walk(c)});if(tree)walk(tree);return m}
+const changed=(b,n)=>b.name!==n.name||b.text!==n.text||n.children.some(c=>{const x=b.children.find(y=>y.id===c.id);return!x||changed(x,c)});
+function mergeTree(b,l,r){
+  const B=index(b),L=index(l),R=index(r),lower=s=>s.toLowerCase();
+  const keep=n=>({...n,id:isNew(n.id)?n.id:newId(),key:n.id,children:n.children.filter(c=>!R.has(c.id)).map(keep)});
+  const node=(b,l,r)=>{
+    const used=new Set(),children=[];
+    for(const rc of r.children){
+      const bc=B.get(rc.id),lc=L.get(rc.id)??l.children.find(c=>!R.has(c.id)&&!used.has(c)&&lower(c.name)===lower(rc.name));
+      if(lc){used.add(lc);children.push(node(bc,lc,rc))}else if(!bc||changed(bc,rc))children.push({...rc});
+    }
+    for(const lc of l.children){const bc=B.get(lc.id);if(!used.has(lc)&&!R.has(lc.id)&&(!bc||changed(bc,lc)))children.push(keep(lc))}
+    const names=new Set();
+    for(const c of children){
+      if(names.has(lower(c.name))){
+        let i=2;while(names.has(lower(`${c.name} ${i}`))||children.some(x=>lower(x.name)===lower(`${c.name} ${i}`)))i++;
+        const p=parseFile(c.text),title=fmGet(p.fm,'title');if(title)fmSet(p.fm,'title',JSON.stringify(`${title} ${i}`));
+        c.name+=` ${i}`;c.text=serialize(p);
+      }
+      names.add(lower(c.name));
+    }
+    return{...mergeContent(b,l,r),id:r.id,key:l.id,edited:l.edited,children};
   };
-  const plain=await build(rootId,ROOT_NAME);
-  await dbSet('tree',plain);await dbSet('pushed',pushed);await dbSet('dirty',false);
-  editing=false;setTree(plain);setDirty(false);
+  return node(b,l,r);
+}
+
+async function remoteTree(){
+  rootId??=await findRoot();
+  if(base&&base.id!==rootId)base=null;
+  const known=new Map(),texts=new Map(Object.entries(!base&&pushed||{}));
+  const add=(p,id)=>{if(!known.has(p))known.set(p,new Set());known.get(p).add(id)};
+  const walk=(n,id)=>{if(n.readme){add(id,n.readme.id);texts.set(n.readme.id,{t:n.text,m:n.readme.m})}for(const c of n.children)if(!isNew(c.id)){add(id,c.id);walk(c,c.id)}};
+  if(base)walk(base,rootId);
+  walk(toPlain(root),rootId);
+  const kids=await driveTree(known);
+  const build=async(id,name)=>{
+    const own=kids.get(id)??[],f=own.find(isReadme),prev=f&&texts.get(f.id);
+    const[text,children]=await Promise.all([!f?'':prev?.m===f.modifiedTime?prev.t:driveFetch(`${FILES}/${f.id}?alt=media`).then(r=>r.text()),Promise.all(own.filter(isNode).map(c=>build(c.id,c.name)))]);
+    return{id,name,text:serialize(parseFile(text)),was:prev&&serialize(parseFile(prev.t)),readme:f&&{id:f.id,m:f.modifiedTime},children};
+  };
+  return build(rootId,ROOT_NAME);
+}
+async function push(tree,remote,live){
+  const visit=async(p,r,id)=>{
+    let readme=r?.readme;
+    if(p.text!==(r?.text??'')){const f=readme?await updateText(readme,p.text):await createText(id,README,p.text);readme={id:f.id,m:f.modifiedTime}}
+    const ids=new Set(p.children.map(c=>c.id)),old=r?.children??[];
+    const[children]=await Promise.all([
+      Promise.all(p.children.map(async c=>{
+        const rc=old.find(x=>x.id===c.id);
+        if(rc){if(rc.name!==c.name)await renameFolder(rc.id,c.name);return visit(c,rc,rc.id)}
+        const f=await createFolder(c.name,id);live.get(c.id).fid=f.id;
+        return visit(c,null,f.id);
+      })),
+      ...old.filter(c=>!ids.has(c.id)).map(c=>trash(c.id)),
+    ]);
+    return{id,name:p.name,text:p.text,readme,children};
+  };
+  return visit(tree,remote,rootId);
+}
+function applyTree(plain){
+  const live=new Map(),walk=n=>{live.set(n.fid,n);n.children.forEach(walk)};walk(root);
+  const put=(n,p)=>{fill(n,p);n.children=p.children.map(c=>{const x=live.get(c.key??c.id)??{id:++uid};x.parent=n;return put(x,c)}).sort(byOrder);return n};
+  put(root,plain);
+  live.clear();walk(root);
+  return live;
+}
+const look=n=>JSON.stringify([n.name,n.text,n.children.map(look)]);
+function refresh(){
+  while(!find(root,cur.id)){cur=cur.parent;editing=false}
+  if(document.activeElement===$('title'))return;
+  const focus=document.activeElement?.id,draft=$('newItem')?.value??'',ed=$('ed'),caret=ed&&[ed.selectionStart,ed.selectionEnd];
+  render();
+  $('newItem').value=draft;
+  if(caret&&$('ed')){if(ed.value.trimEnd()===cur.body)$('ed').value=ed.value;$('ed').setSelectionRange(...caret)}
+  if(focus==='newItem')$('newItem').focus();
+}
+async function syncOnce(){
+  const remote=await remoteTree(),local=toPlain(root),live=applyTree(mergeTree(base,local,remote)),tree=toPlain(root),at=version,loaded=look(local)!==look(tree);
+  base=remote;
+  if(loaded)refresh();
+  if(look(tree)!==look(remote))setDirty(true);
+  await flush();
+  try{base=await push(tree,remote,live);pushed=undefined;if(version===at)setDirty(false);await dbSet({pushed})}
+  finally{await flush()}
+  return loaded;
+}
+async function syncDrive(){
+  for(let i=0;;i++)try{return await navigator.locks.request('sync',syncOnce)}catch(e){if(!e.stale||i===2)throw e}
 }
 async function importFolder(files){
   const readmes=[...files].filter(f=>f.name===README&&!f.webkitRelativePath.split('/').some(p=>p.startsWith('.')));
@@ -386,7 +532,7 @@ function renderMd(n,el){
   el.querySelectorAll('table').forEach(t=>{const w=document.createElement('div');w.className='tbl';t.replaceWith(w);w.appendChild(t)});
   el.querySelectorAll('input[type=checkbox]').forEach((cb,i)=>{cb.disabled=false;cb.dataset.i=i});
 }
-function toggleTask(n,i){let k=-1;n.body=n.body.replace(/^(\s*[-*+] )\[( |x|X)\]/gm,(m,p,v)=>{k++;return k===i?p+(v===' '?'[x]':'[ ]'):m});writeNode(n);render()}
+function toggleTask(n,i){let k=-1;n.body=n.body.replace(/^(\s*[-*+] )\[( |x|X)\]/gm,(m,p,v)=>{k++;return k===i?p+(v===' '?'[x]':'[ ]'):m});n.edited=Date.now();writeNode(n);render()}
 function counts(body){return{links:(body.match(/\]\(https?:\/\//g)||[]).length,imgs:(body.match(/!\[[^\]]*\]\(/g)||[]).length,
   tasks:(body.match(/^\s*[-*+] \[[ xX]\]/gm)||[]).length,tasksDone:(body.match(/^\s*[-*+] \[[xX]\]/gm)||[]).length}}
 function snippet(body){return body.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^[#>|\-*\s`]+/gm,'').replace(/[*_`|]/g,'').split('\n').map(s=>s.trim()).filter(Boolean).join(' ').slice(0,140)}
@@ -408,20 +554,20 @@ function render(){
   if(cur!==root&&cur.children.length)meta+=`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done} из ${st.total} · ${st.pct}%</span>`;
   if(st.block&&cur.children.length)meta+=`<span class="warn num">${st.block} ${st.block===1?'блокер':'блокера'}</span>`;
   $('meta').innerHTML=meta;
-  $('moreBtn').hidden=cur===root;
-  const kidsWord=cur===root?'Проекты':'Подпункты';$('kidsLabel').textContent=kidsWord;$('grid').setAttribute('aria-label',kidsWord);
+    const kidsWord=cur===root?'Проекты':'Подпункты';$('kidsLabel').textContent=kidsWord;$('grid').setAttribute('aria-label',kidsWord);
   $('grid').innerHTML=cur.children.map(card).join('')+`<label class="card add"><input id="newItem" placeholder="${cur===root?'+ Новый проект':'+ Новый подпункт'}" autocomplete="off"></label>`;
   renderSpace();
-  $('importSec').hidden=!(cur===root&&!root.children.length&&!root.body.trim());
+  showEmpty();
   document.title=cur===root?'Линза планов':cur.name+' · Линза планов';
 }
+function showEmpty(){$('importSec').hidden=syncing||cur!==root||root.children.length>0||!!root.body.trim()}
 function renderSpace(){
   const sp=$('space');$('editBtn').textContent=editing?'Готово':'Править';$('editBtn').classList.toggle('on',editing);
   sp.classList.toggle('editing',editing);
   if(editing){
     sp.innerHTML=`<textarea id="ed" spellcheck="false" aria-label="Markdown пространства узла"></textarea><div class="edhint">**жирный** · [ссылка](https://…) · ![картинка](файл.png) · - [ ] задача · | таблица |</div>`;
     const ed=$('ed');ed.value=cur.body;ed.style.height=Math.max(320,ed.scrollHeight+4)+'px';
-    const n=cur;ed.addEventListener('input',()=>{n.body=ed.value.trimEnd();ed.style.height='auto';ed.style.height=Math.max(320,ed.scrollHeight+4)+'px';writeSoon(n)});
+    const n=cur;ed.addEventListener('input',()=>{n.body=ed.value.trimEnd();n.edited=Date.now();ed.style.height='auto';ed.style.height=Math.max(320,ed.scrollHeight+4)+'px';writeSoon(n)});
     ed.focus();return}
   if(!cur.body.trim()){sp.innerHTML=`<div class="emptyspace">Здесь пусто. Заметки, ссылки, картинки, чек-листы этого узла живут здесь.<button class="tool" data-edit>Добавить заметку</button></div>`;return}
   sp.innerHTML='<div class="md" id="mdv"></div>';renderMd(cur,$('mdv'));
@@ -482,7 +628,9 @@ $('grid').addEventListener('keydown',e=>{
 $('meta').addEventListener('click',e=>{const p=e.target.closest('#pillBtn');if(p){e.stopPropagation();openMenu(...at(p),statusItems(cur))}});
 $('crumbs').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(find(root,+b.dataset.go))});
 $('title').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}if(e.key==='Escape'){e.target.textContent=cur.name;e.target.blur()}});
-$('title').addEventListener('blur',e=>{const v=e.target.textContent.replace(/\s+/g,' ').trim();if(cur!==root&&v&&v!==cur.name)renameNode(cur,v).then(render);else render()});
+let titleWas;
+$('title').addEventListener('focus',()=>titleWas=cur.name);
+$('title').addEventListener('blur',e=>{const v=e.target.textContent.replace(/\s+/g,' ').trim();if(cur!==root&&v&&v!==titleWas&&v!==cur.name)renameNode(cur,v).then(render);else render()});
 $('editBtn').onclick=()=>{editing=!editing;renderSpace()};
 $('space').addEventListener('click',e=>{
   if(e.target.closest('[data-edit]')){editing=true;renderSpace();return}
@@ -490,6 +638,7 @@ $('space').addEventListener('click',e=>{
 });
 $('moreBtn').addEventListener('click',e=>{
   e.stopPropagation();const n=cur,[x,y]=at(e.currentTarget);
+  if(n===root)return openMenu(x-140,y,[{html:'Скачать архив',fn:()=>{closeMenu();download()}},{html:'Загрузить папку с диска',fn:()=>{closeMenu();$('importInput').click()}}]);
   openMenu(x-140,y,[{html:'Переименовать',fn:()=>{closeMenu();const t=$('title');t.focus();document.getSelection().selectAllChildren(t)}},
     {html:'Править пространство',fn:()=>{closeMenu();editing=true;renderSpace()}},'-',
     {html:'Удалить'+(n.children.length?' вместе с подпунктами':''),cls:'danger',fn:()=>openMenu(x-140,y,[{note:`Удалить «${n.name}»${n.children.length?' и всё внутри':''}?`},
@@ -517,42 +666,33 @@ $('grid').addEventListener('touchstart',e=>{const c=e.target.closest('.card[data
   lp=setTimeout(()=>{lp='fired';const r=c.getBoundingClientRect();openMenu(r.left+12,r.top+40,statusItems(n))},500)},{passive:true});
 ['touchend','touchmove','touchcancel'].forEach(t=>$('grid').addEventListener(t,e=>{if(lp==='fired'&&t==='touchend'){e.preventDefault()}clearTimeout(lp);lp=null}));
 
-addEventListener('visibilitychange',()=>{if(document.hidden&&saveTimer)flush()});
-$('loginBtn').onclick=()=>login().then(()=>{closeGate();gateDone()},e=>fail(`Не удалось войти: ${e.message}`));
-$('cancelLoginBtn').onclick=()=>{closeGate();gateFail(new Error('вход отменён'))};
-async function busy(btn,label,fn,done,failed){
-  if(btn.disabled)return;const text=btn.textContent;btn.disabled=true;btn.classList.add('busy');btn.setAttribute('aria-busy','true');btn.textContent=label;
-  try{await fn();note(done)}catch(e){fail(`${failed}: ${e.message}`)}
-  finally{btn.disabled=false;btn.classList.remove('busy');btn.removeAttribute('aria-busy');btn.textContent=text}
-}
+addEventListener('visibilitychange',()=>{if(!document.hidden){showState();autoSync(true)}else if(saveTimer)flush()});
+$('loginBtn').onclick=()=>login().then(()=>{showLogin(false);sync(false)},e=>fail(`Не удалось войти: ${e.message}`));
+$('skipLoginBtn').onclick=()=>showLogin(false);
 let syncing=false,again=false,autoTimer;
-const canAuto=()=>navigator.onLine&&token&&token.exp>Date.now()+60000;
-function autoSync(){clearTimeout(autoTimer);autoTimer=setTimeout(()=>{if(dirty&&canAuto())sync(true)},1500)}
+const canAuto=()=>navigator.onLine&&loggedIn();
+function autoSync(check){clearTimeout(autoTimer);autoTimer=setTimeout(()=>{if((dirty||check)&&canAuto())sync(true)},1500)}
 async function sync(auto){
   if(syncing){again=true;return}
-  const btn=$('syncBtn');syncing=true;btn.disabled=true;btn.classList.add('busy');btn.setAttribute('aria-busy','true');btn.textContent='Отправляю…';
-  try{await push();if(!auto)note('Отправлено в Google Drive')}
-  catch(e){if(!auto||navigator.onLine)fail(`Не удалось отправить: ${e.message}`)}
-  finally{syncing=false;btn.classList.remove('busy');btn.removeAttribute('aria-busy');setDirty(dirty);if(again){again=false;autoSync()}}
+  const btn=$('syncBtn');syncing=true;btn.disabled=true;btn.classList.add('busy');btn.setAttribute('aria-busy','true');btn.textContent='Синхронизирую…';$('err').hidden=true;showState();showEmpty();
+  try{if(!loggedIn())await login();const loaded=await syncDrive();if(loaded)note('Загружены изменения из Google Drive');else if(!auto)note('Синхронизировано с Google Drive')}
+  catch(e){if(!auto||navigator.onLine)fail(`Не удалось синхронизировать: ${e.message}`)}
+  finally{syncing=false;btn.classList.remove('busy');btn.removeAttribute('aria-busy');showState();showEmpty();if(again){again=false;autoSync()}}
 }
 $('syncBtn').onclick=()=>sync(false);
-addEventListener('online',()=>{setDirty(dirty);autoSync()});
-addEventListener('offline',()=>setDirty(dirty));
-const pullFromDrive=(btn=$('dataBtn'))=>busy(btn,'Загружаю…',pull,'Загружено из Google Drive','Не удалось загрузить');
-$('dataBtn').addEventListener('click',e=>{
+addEventListener('online',()=>{loadLogin();showState();autoSync(true)});
+addEventListener('offline',showState);
+addEventListener('storage',e=>{if(e.key!=='token')return;const was=token?.user;loadToken();if(token?.user!==was)rootId=undefined;showState();if(loggedIn()&&!$('login').hidden){showLogin(false);sync(true)}});
+$('accountBtn').addEventListener('click',e=>{
+  if(!loggedIn())return sync(false);
   e.stopPropagation();const[x,y]=at(e.currentTarget);
-  openMenu(x-140,y,[
-    {html:'Загрузить из Google Drive',fn:()=>{closeMenu();if(!dirty)return pullFromDrive();
-      openMenu(x-140,y,[{note:'Изменения, которых нет в Drive, пропадут.'},{html:'Да, заменить',cls:'danger',fn:()=>{closeMenu();pullFromDrive()}},{html:'Отмена',fn:closeMenu}])}},
-    {html:'Загрузить папку с диска',fn:()=>{closeMenu();$('importInput').click()}},
-    {html:'Скачать архив',fn:()=>{closeMenu();download()}},
-  ]);
+  openMenu(x,y,[{html:'Выйти',fn:()=>{closeMenu();logout()}}]);
 });
-$('emptyPullBtn').onclick=()=>pullFromDrive($('emptyPullBtn'));
 $('emptyImportBtn').onclick=()=>$('importInput').click();
 $('importInput').addEventListener('change',e=>{const files=e.target.files;if(files.length)importFolder(files).then(()=>note('Папка загружена'),fail);e.target.value=''});
-Promise.all([dbGet('tree'),dbGet('dirty')]).then(([tree,d])=>{
-  loadToken();setTree(tree??emptyTree());setDirty(!!d);$('app').hidden=false;autoSync();
+Promise.all(['tree','dirty','base','pushed'].map(dbGet)).then(([tree,d,b,p])=>{
+  base=b??null;pushed=p;loadToken();initLogin();setTree(tree??emptyTree());setDirty(!!d);
+  if(navigator.onLine&&!loggedIn())showLogin(true);else{showLogin(false);if(canAuto())sync(true)}
 },e=>fail(`Не удалось открыть данные браузера: ${e.message}`));
 </script>
 
