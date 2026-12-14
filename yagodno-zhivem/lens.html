@@ -249,19 +249,20 @@ function serialize(n){
   const head=n.fm.length?`---\n${n.fm.join('\n')}\n---\n`:'';
   return(head+(n.body?(head?'\n':'')+n.body+'\n':'')).replace(/\n/g,n.eol);
 }
-const byOrder=(a,b)=>(isNaN(a.order)?Infinity:a.order)-(isNaN(b.order)?Infinity:b.order)||a.dirName.localeCompare(b.dirName);
+const latest=n=>Math.max(n.edited??0,...n.children.map(latest));
+const byOrder=(a,b)=>latest(b)-latest(a)||(isNaN(a.order)?Infinity:a.order)-(isNaN(b.order)?Infinity:b.order)||a.dirName.localeCompare(b.dirName);
 const isNew=id=>id.startsWith('new-');
 const newId=()=>'new-'+crypto.randomUUID();
 function fill(n,o){
   const{fm,body,eol}=parseFile(o.text);
-  return Object.assign(n,{fid:o.id??newId(),dirName:o.name,fm,body,eol,edited:o.edited,name:fmGet(fm,'title')||o.name,status:FROM_FILE[fmGet(fm,'status')]||'todo',order:Number(fmGet(fm,'order'))});
+  return Object.assign(n,{fid:o.id??newId(),dirName:o.name,fm,body,eol,edited:Date.parse(fmGet(fm,'edited'))||undefined,name:fmGet(fm,'title')||o.name,status:FROM_FILE[fmGet(fm,'status')]||'todo',order:Number(fmGet(fm,'order'))});
 }
 function toNode(o,parent){
   const n=fill({id:++uid,parent},o);
   n.children=o.children.map(c=>toNode(c,n)).sort(byOrder);
   return n;
 }
-const toPlain=n=>({id:n.fid,name:n.dirName,text:serialize(n),edited:n.edited,children:n.children.map(toPlain)});
+const toPlain=n=>({id:n.fid,name:n.dirName,text:serialize(n),children:n.children.map(toPlain)});
 const emptyTree=()=>({name:ROOT_NAME,text:'',children:[]});
 function setTree(plain,path=[]){uid=0;root=toNode(plain,null);cur=nodeAt(path);render()}
 
@@ -280,23 +281,27 @@ function showState(){
 }
 async function flush(){if(saveTimer){clearTimeout(saveTimer);saveTimer=null}await dbSet({tree:toPlain(root),base,dirty}).catch(fail)}
 function save(){version++;setDirty(true);dbSet({dirty}).catch(fail);clearTimeout(saveTimer);saveTimer=setTimeout(flush,300);autoSync()}
-const writeNode=save,writeSoon=save;
+function touch(n){
+  n.edited=Date.now();fmSet(n.fm,'edited',new Date(n.edited).toISOString());
+  for(let p=n.parent;p;p=p.parent)p.children.sort(byOrder);
+  save();
+}
 const pathOf=n=>n.parent?[...pathOf(n.parent),n.dirName]:[];
 function nodeAt(path){let n=root;for(const p of path){const c=n.children.find(x=>x.dirName===p);if(!c)break;n=c}return n}
-function setStatus(n,s){n.status=s;fmSet(n.fm,'status',TO_FILE[s]);save()}
+function setStatus(n,s){if(n.status===s)return;n.status=s;fmSet(n.fm,'status',TO_FILE[s]);touch(n)}
 async function createChild(p,name){
   const dirName=safeName(name);
   if(p.children.some(c=>c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`${p===root?'Project':'Subitem'} “${dirName}” already exists`);
   const order=Math.min(1,...p.children.map(c=>c.order).filter(x=>!isNaN(x)))-1;
   const fm=['status: todo',`order: ${order}`];if(dirName!==name)fm.push(`title: ${JSON.stringify(name)}`);
-  p.children.unshift({id:++uid,fid:newId(),dirName,parent:p,fm,body:'',eol:p.eol,name,status:'todo',order,children:[]});save();
+  const n={id:++uid,fid:newId(),dirName,parent:p,fm,body:'',eol:p.eol,name,status:'todo',order,children:[]};p.children.push(n);touch(n);
 }
 async function renameNode(n,name){
   const dirName=safeName(name);
   if(n.parent.children.some(c=>c!==n&&c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`${n.parent===root?'Project':'Subitem'} “${dirName}” already exists`);
-  n.name=name;n.dirName=dirName;fmSet(n.fm,'title',dirName===name?null:JSON.stringify(name));fmSet(n.fm,'renamed',new Date().toISOString());save();
+  n.name=name;n.dirName=dirName;fmSet(n.fm,'title',dirName===name?null:JSON.stringify(name));fmSet(n.fm,'renamed',new Date().toISOString());touch(n);
 }
-async function deleteNode(n){n.parent.children=n.parent.children.filter(c=>c!==n);save()}
+async function deleteNode(n){const p=n.parent;p.children=p.children.filter(c=>c!==n);if(p===root)save();else touch(p)}
 
 let token=null,tokenWait,tokenClient=null,expiry;
 const LOGIN_ERROR={popup_closed:'the sign-in window was closed',popup_failed_to_open:'the browser blocked the sign-in window'};
@@ -453,9 +458,9 @@ function mergeContent(b,l,r){
   const name=tl===tr||tb===tr||tb===null?tl:tb===tl?tr:[{at:al,t:tl},{at:ar,t:tr}].sort(byDate).map(v=>`${v.t} (${day(v.at)})`).join(' | ');
   const[fb,fl,fr]=[B,L,R].map(p=>fmBlocks(p.fm)),fm=[];
   for(const k of new Set([...fl.keys(),...fr.keys()])){const v=was==null?fl.get(k)??fr.get(k):pick(fb.get(k),fl.get(k),fr.get(k));if(v!==undefined)fm.push(...v.split('\n'))}
-  const dirName=safeName(name),renamed=[fmGet(L.fm,'renamed'),fmGet(R.fm,'renamed')].filter(Boolean).sort().pop();
-  fmSet(fm,'title',dirName===name?null:JSON.stringify(name));fmSet(fm,'renamed',renamed);
-  const body=mergeLines(was==null&&L.body&&R.body?null:B.body,{text:L.body,at:l.edited??Date.now()},{text:R.body,at:r.readme?.m??Date.now()});
+  const dirName=safeName(name),last=k=>[fmGet(L.fm,k),fmGet(R.fm,k)].filter(Boolean).sort().pop();
+  fmSet(fm,'title',dirName===name?null:JSON.stringify(name));fmSet(fm,'renamed',last('renamed'));fmSet(fm,'edited',last('edited'));
+  const body=mergeLines(was==null&&L.body&&R.body?null:B.body,{text:L.body,at:fmGet(L.fm,'edited')??Date.now()},{text:R.body,at:r.readme?.m??Date.now()});
   return{name:dirName,text:serialize({fm,body,eol:L.eol})};
 }
 function index(tree){const m=new Map(),walk=n=>n.children.forEach(c=>{m.set(c.id,c);walk(c)});if(tree)walk(tree);return m}
@@ -479,7 +484,7 @@ function mergeTree(b,l,r){
       }
       names.add(lower(c.name));
     }
-    return{...mergeContent(b,l,r),id:r.id,key:l.id,edited:l.edited,children};
+    return{...mergeContent(b,l,r),id:r.id,key:l.id,children};
   };
   return node(b,l,r);
 }
@@ -641,7 +646,7 @@ function putLine(l,val){
   const text=val?l.lead+val+l.tail:l.rest,was=l.b+l.len,d=text.length-l.len;
   n.body=n.body.slice(0,l.b)+text+n.body.slice(was);l.len=text.length;l.empty=!val;l.body=n.body;
   $('space').querySelectorAll('[data-s]').forEach(x=>{if(x!==l.el&&+x.dataset.s>=was)for(const k of['b','s','e'])x.dataset[k]=+x.dataset[k]+d});
-  n.edited=Date.now();writeNode(n);
+  touch(n);
 }
 function gaps(body,b,e){
   const before=body.slice(0,b).match(/\n*$/)[0],after=body.slice(e).match(/^\n*/)[0],tail=b?'':after;
@@ -659,7 +664,7 @@ function askDeleteLine(el){
   confirmDelete(name?`Delete “${name.length>80?name.slice(0,80).trim()+'…':name}”?`:'Delete this line?',inner.length?`Nested lines that will be deleted too: ${inner.length}.`:'',()=>{
     const at=n.body.slice(b,e)===cut?b:n.body.indexOf(cut);if(at<0)return;
     const{from,to,rest}=gaps(n.body,at,at+cut.length);
-    n.body=n.body.slice(0,from)+rest+n.body.slice(to);n.edited=Date.now();writeNode(n);render();
+    n.body=n.body.slice(0,from)+rest+n.body.slice(to);touch(n);render();
   });
 }
 function newLine(pre,at){
@@ -678,7 +683,7 @@ function nextLine(l){
   if(!v.trim())return renderSpace();
   if(left&&right){
     putLine(l,left);const at=l.b+l.len-l.tail.length,s=at+1+pre.length;
-    cur.body=cur.body.slice(0,at)+'\n'+pre+right+cur.body.slice(at);cur.edited=Date.now();writeNode(cur);
+    cur.body=cur.body.slice(0,at)+'\n'+pre+right+cur.body.slice(at);touch(cur);
     renderSpace();const el=$('space').querySelector(`[data-s="${s}"]`);if(el)openLine(el,0);return}
   const inner=[...l.el.querySelectorAll('[data-s]')].at(-1),at=inner?+inner.dataset.e:l.b+l.len-l.tail.length;
   renderSpace();newLine(pre,at);
@@ -691,7 +696,7 @@ function reopen(l,{text,caret}){
 let pressed=false;
 addEventListener('mousedown',()=>pressed=true,true);
 for(const type of['mouseup','dragend'])addEventListener(type,()=>setTimeout(()=>{pressed=false;if(line&&document.activeElement!==line.ta)renderSpace()}),true);
-function toggleTask(n,i){let k=-1;n.body=n.body.replace(/^(\s*[-*+] )\[( |x|X)\]/gm,(m,p,v)=>{k++;return k===i?p+(v===' '?'[x]':'[ ]'):m});n.edited=Date.now();writeNode(n);render()}
+function toggleTask(n,i){let k=-1;n.body=n.body.replace(/^(\s*[-*+] )\[( |x|X)\]/gm,(m,p,v)=>{k++;return k===i?p+(v===' '?'[x]':'[ ]'):m});touch(n);render()}
 function counts(body){return{links:(body.match(/\]\(https?:\/\//g)||[]).length,imgs:(body.match(/!\[[^\]]*\]\(/g)||[]).length,
   tasks:(body.match(/^\s*[-*+] \[[ xX]\]/gm)||[]).length,tasksDone:(body.match(/^\s*[-*+] \[[xX]\]/gm)||[]).length}}
 function snippet(body){return body.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^[#>|\-*\s`]+/gm,'').replace(/[*_`|]/g,'').split('\n').map(s=>s.trim()).filter(Boolean).join(' ').slice(0,140)}
@@ -736,7 +741,7 @@ function renderSpace(){
   if(editing){
     sp.innerHTML=`<textarea id="ed" spellcheck="false" aria-label="Notes in Markdown"></textarea><div class="edhint">**bold** · [link](https://…) · ![image](file.png) · - [ ] task · | table |</div>`;
     const ed=$('ed');ed.value=cur.body;ed.style.height=Math.max(320,ed.scrollHeight+4)+'px';
-    const n=cur;ed.addEventListener('input',()=>{n.body=ed.value.trimEnd();n.edited=Date.now();ed.style.height='auto';ed.style.height=Math.max(320,ed.scrollHeight+4)+'px';writeSoon(n)});
+    const n=cur;ed.addEventListener('input',()=>{n.body=ed.value.trimEnd();ed.style.height='auto';ed.style.height=Math.max(320,ed.scrollHeight+4)+'px';touch(n)});
     ed.focus();return}
   if(!cur.body.trim()){sp.innerHTML=`<div class="emptyspace">Nothing here yet. Add notes, links, images and checklists.</div>`+(hasMd?ADD_LINE:'<button class="tool" data-edit>Add note</button>');return}
   sp.innerHTML='<div class="md" id="mdv"></div>'+(hasMd?ADD_LINE:'');renderMd(cur,$('mdv'));
