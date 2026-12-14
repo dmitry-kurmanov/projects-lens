@@ -49,7 +49,7 @@ button:focus-visible,[contenteditable]:focus-visible,textarea:focus-visible,inpu
 .tool.on{color:var(--accent);border-color:var(--accent)}
 
 .head{display:flex;flex-direction:column;gap:10px}
-.head[hidden],.titlerow[hidden]{display:none}
+.head[hidden],.titlerow[hidden],.label[hidden]{display:none}
 .titlerow{display:flex;align-items:flex-start;gap:12px}
 .title{font-family:var(--f-display);font-weight:600;font-size:clamp(22px,4vw,32px);line-height:1.15;text-wrap:balance;margin:0;min-width:0;flex:1;outline:none;border-radius:6px;overflow-wrap:anywhere}
 .title[contenteditable="true"]{cursor:text}
@@ -66,13 +66,13 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 
 .label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:10px}
 .label .grow{flex:1;height:1px;background:var(--line)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.grid{display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .card{position:relative;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 12px 16px;display:flex;flex-direction:column;gap:10px;min-width:0;transition:border-color .15s;cursor:zoom-in}
 .card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;background:linear-gradient(90deg,var(--c) 4px,transparent 0);pointer-events:none}
 .card.s-prog,.card.s-block{background:var(--cs)}
 .card:hover{border-color:var(--c)}
 .chead{display:flex;align-items:flex-start;gap:8px}
-.cname{font-weight:600;font-size:15px;flex:1;min-width:0;overflow-wrap:anywhere}
+.cname{font-weight:600;font-size:15px;flex:1;min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .dotbtn{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;margin:-2px -4px 0 0}
 .dotbtn span{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--cs);transition:transform .12s}
 .dotbtn:hover span{transform:scale(1.2)}
@@ -91,6 +91,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 .trash svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .trash:hover,.trash:focus-visible{opacity:1;color:var(--block);background:var(--block-soft)}
 @media(pointer:coarse){.trash{width:40px;height:40px;margin:-12px -12px -12px auto}}
+.titlerow .trash{width:36px;height:36px;margin:0}.titlerow .trash svg{width:18px;height:18px}
 .add{border:1px dashed var(--line);background:transparent;justify-content:center;align-items:center;min-height:88px;cursor:text}
 .add::before{display:none}
 .add:hover{border-color:var(--muted)}
@@ -192,14 +193,15 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
   <section class="head" id="head">
     <div class="titlerow" id="titlerow">
       <h1 class="title" id="title"></h1>
+      <button class="trash" id="delBtn" title="Удалить" aria-label="Удалить узел"></button>
     </div>
     <div class="meta" id="meta"></div>
   </section>
   <section id="kidsSec">
-    <div class="label" style="margin-bottom:10px"><span id="kidsLabel">Подпункты</span><span class="grow"></span></div>
+    <div class="label" id="kidsLabel" style="margin-bottom:10px"><span>Подпункты</span><span class="grow"></span></div>
     <div class="grid" id="grid" aria-label="Подпункты"></div>
   </section>
-  <section>
+  <section id="spaceSec">
     <div class="spacebar" style="margin-bottom:10px">
       <div class="label">Пространство узла<span class="grow"></span></div>
       <button class="tool" id="editBtn">Править</button>
@@ -285,9 +287,9 @@ function setStatus(n,s){n.status=s;fmSet(n.fm,'status',TO_FILE[s]);save()}
 async function createChild(p,name){
   const dirName=safeName(name);
   if(p.children.some(c=>c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`${p===root?'Проект':'Подпункт'} «${dirName}» уже есть`);
-  const order=Math.max(-1,...p.children.map(c=>c.order).filter(x=>!isNaN(x)))+1;
+  const order=Math.min(1,...p.children.map(c=>c.order).filter(x=>!isNaN(x)))-1;
   const fm=['status: todo',`order: ${order}`];if(dirName!==name)fm.push(`title: ${JSON.stringify(name)}`);
-  p.children.push({id:++uid,fid:newId(),dirName,parent:p,fm,body:'',eol:p.eol,name,status:'todo',order,children:[]});save();
+  p.children.unshift({id:++uid,fid:newId(),dirName,parent:p,fm,body:'',eol:p.eol,name,status:'todo',order,children:[]});save();
 }
 async function renameNode(n,name){
   const dirName=safeName(name);
@@ -705,6 +707,7 @@ const IC={link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4
 
 const LOGO='<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#2f5bd3"/><g fill="#fff" opacity=".42"><rect x="84" y="84" width="150" height="150" rx="34"/><rect x="278" y="84" width="150" height="150" rx="34"/><rect x="84" y="278" width="150" height="150" rx="34"/></g><circle cx="318" cy="318" r="128" fill="#ffc24d" stroke="#fff" stroke-width="40"/></svg>';
 const APP='Projects Lens';
+$('delBtn').innerHTML=IC.trash;
 function render(keepSpace){
   const path=[];for(let n=cur;n;n=n.parent)path.unshift(n);
   $('crumbs').innerHTML=path.map((n,i)=>n===root?(cur===root?`<h1 class="brand">${LOGO}${APP}</h1>`:`<button class="brand" data-go="${n.id}" aria-label="${APP}">${LOGO}<span>${APP}</span></button><span class="sep">/</span>`):i===path.length-1?`<span class="here">${esc(n.name)}</span>`:`<button data-go="${n.id}">${esc(n.name)}</button><span class="sep">/</span>`).join('');
@@ -714,8 +717,9 @@ function render(keepSpace){
   if(cur!==root&&cur.children.length)meta+=`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done} из ${st.total} · ${st.pct}%</span>`;
   if(st.block&&cur.children.length)meta+=`<span class="warn num">${st.block} ${st.block===1?'блокер':'блокера'}</span>`;
   $('meta').innerHTML=meta;$('titlerow').hidden=cur===root;$('head').hidden=cur===root&&!meta;
-    const kidsWord=cur===root?'Проекты':'Подпункты';$('kidsLabel').textContent=kidsWord;$('grid').setAttribute('aria-label',kidsWord);
-  $('grid').innerHTML=cur.children.map(card).join('')+`<label class="card add"><input id="newItem" placeholder="${cur===root?'+ Новый проект':'+ Новый подпункт'}" autocomplete="off"></label>`;
+    $('kidsLabel').hidden=cur===root;$('grid').setAttribute('aria-label',cur===root?'Проекты':'Подпункты');
+  $('grid').innerHTML=`<label class="card add"><input id="newItem" placeholder="${cur===root?'+ Новый проект':'+ Новый подпункт'}" autocomplete="off"></label>`+cur.children.map(card).join('');
+  $('spaceSec').hidden=cur===root;
   if(keepSpace!==true)renderSpace();
   showEmpty();
   document.title=cur===root?APP:`${cur.name} · ${APP}`;
@@ -740,7 +744,7 @@ function card(c){
   const sn=snippet(c.body);
   const badges=[k.links?`<span class="badge" title="Ссылки">${IC.link}${k.links}</span>`:'',k.imgs?`<span class="badge" title="Картинки">${IC.img}${k.imgs}</span>`:'',k.tasks?`<span class="badge" title="Чек-лист">${IC.task}${k.tasksDone}/${k.tasks}</span>`:'',(!k.links&&!k.imgs&&!k.tasks&&c.body.trim())?`<span class="badge" title="Есть заметки">${IC.note}</span>`:''].join('');
   return `<div class="card s-${e}" data-id="${c.id}" tabindex="0" role="button" aria-label="${esc(c.name)}">
-    <div class="chead"><span class="cname">${esc(c.name)}</span>
+    <div class="chead"><span class="cname" title="${esc(c.name)}">${esc(c.name)}</span>
       <button class="dotbtn ${has?'fixed':''}" data-dot="${c.id}" title="${has?LBL[e]+' — считается по подпунктам':LBL[e]+' — сменить статус'}" aria-label="Статус: ${LBL[e]}"><span></span></button></div>
     ${has?`<ul class="kids">${kids}</ul>`:(sn?`<div class="snip">${esc(sn)}</div>`:'')}
     <div class="cfoot">${has?`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done}/${st.total}</span>`:`<span>${LBL[e]}</span>`}<span class="badges">${badges}</span><button class="trash" data-del="${c.id}" title="Удалить" aria-label="Удалить «${esc(c.name)}»">${IC.trash}</button></div>
@@ -818,12 +822,10 @@ $('space').addEventListener('click',e=>{
   const target=$('space').querySelector(`[data-s="${s}"]`);if(target)openLine(target,caret);
 });
 $('moreBtn').addEventListener('click',e=>{
-  e.stopPropagation();const n=cur,[x,y]=at(e.currentTarget);
-  if(n===root)return openMenu(x-140,y,[...installEvent?[{html:'Установить приложение',fn:()=>{closeMenu();installEvent.prompt();installEvent=null}}]:[],{html:'Скачать архив',fn:()=>{closeMenu();download()}},{html:'Загрузить папку с диска',fn:()=>{closeMenu();$('importInput').click()}}]);
-  openMenu(x-140,y,[{html:'Переименовать',fn:()=>{closeMenu();const t=$('title');t.focus();document.getSelection().selectAllChildren(t)}},
-    {html:'Править пространство',fn:()=>{closeMenu();editing=true;renderSpace()}},'-',
-    {html:'Удалить'+(n.children.length?' вместе с подпунктами':''),cls:'danger',fn:()=>askDelete(n)}]);
+  e.stopPropagation();const[x,y]=at(e.currentTarget);
+  openMenu(x-140,y,[...installEvent?[{html:'Установить приложение',fn:()=>{closeMenu();installEvent.prompt();installEvent=null}}]:[],{html:'Скачать архив',fn:()=>{closeMenu();download()}},{html:'Загрузить папку с диска',fn:()=>{closeMenu();$('importInput').click()}}]);
 });
+$('delBtn').onclick=()=>askDelete(cur);
 document.addEventListener('click',e=>{if(menuEl&&!menuEl.contains(e.target))closeMenu()});
 document.addEventListener('keydown',e=>{
   if($('confirm').open)return;
@@ -832,7 +834,7 @@ document.addEventListener('keydown',e=>{
     if(editing){editing=false;renderSpace();return}if(typing){e.target.blur();return}if(cur.parent)go(cur.parent);return}
   if(typing)return;
   if(e.key==='Backspace'&&cur.parent){e.preventDefault();go(cur.parent)}
-  if(e.key==='e'||e.key==='у'){e.preventDefault();editing=true;renderSpace()}
+  if((e.key==='e'||e.key==='у')&&cur!==root){e.preventDefault();editing=true;renderSpace()}
 });
 let wheelLock=0;
 addEventListener('wheel',e=>{
