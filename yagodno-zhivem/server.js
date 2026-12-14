@@ -26,4 +26,4 @@ http
     res.writeHead(200, { 'Content-Type': file[1], 'Referrer-Policy': 'no-referrer-when-downgrade' })
     res.end(await fs.readFile(path.join(here, file[0])))
   })
-  .listen(port, '127.0.0.1', () => console.log(`Plan Lens: http://localhost:${port}`))
+  .listen(port, '127.0.0.1', () => console.log(`Projects Lens: http://localhost:${port}`))

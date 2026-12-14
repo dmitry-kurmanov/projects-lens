@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ягодно Живём</title>
+<title>Projects Lens</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -37,6 +37,9 @@ button:focus-visible,[contenteditable]:focus-visible,textarea:focus-visible,inpu
 .crumbs::-webkit-scrollbar{display:none}
 .crumbs button{padding:4px 6px;border-radius:6px;color:var(--muted)}
 .crumbs button:hover{background:var(--surface);color:var(--fg)}
+.crumbs .brand{flex:none;display:flex;align-items:center;gap:11px;margin:0;padding:0;font:600 19px/1.2 var(--f-display);color:var(--fg);letter-spacing:-.01em}
+.crumbs button.brand{padding-right:8px}
+.brand svg{width:40px;height:40px;flex:none}
 .crumbs .sep{color:var(--line);padding:0 1px}
 .crumbs .here{color:var(--fg);font-weight:500;padding:4px 6px}
 .tool{padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;color:var(--muted);background:var(--surface);white-space:nowrap}
@@ -46,6 +49,7 @@ button:focus-visible,[contenteditable]:focus-visible,textarea:focus-visible,inpu
 .tool.on{color:var(--accent);border-color:var(--accent)}
 
 .head{display:flex;flex-direction:column;gap:10px}
+.head[hidden],.titlerow[hidden]{display:none}
 .titlerow{display:flex;align-items:flex-start;gap:12px}
 .title{font-family:var(--f-display);font-weight:600;font-size:clamp(22px,4vw,32px);line-height:1.15;text-wrap:balance;margin:0;min-width:0;flex:1;outline:none;border-radius:6px;overflow-wrap:anywhere}
 .title[contenteditable="true"]{cursor:text}
@@ -164,7 +168,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 #app{display:contents}
 #app[hidden]{display:none}
 .err{margin:0;padding:10px 14px;border-radius:8px;background:var(--block-soft);color:var(--fg);border:1px solid var(--block)}
-@media (max-width:640px){.top{flex-wrap:wrap}.crumbs,#note:not(:empty){flex-basis:100%}#note:empty{display:none}#accountBtn{flex:0 1 auto;max-width:calc(100% - 220px)}}
+@media (max-width:640px){button.brand span{display:none}.crumbs button.brand{padding-right:4px}.top{flex-wrap:wrap}.crumbs,#note:not(:empty){flex-basis:100%}#note:empty{display:none}#accountBtn{flex:0 1 auto;max-width:calc(100% - 220px)}}
 @media (max-width:520px){.grid{grid-template-columns:1fr}.space{padding:14px}}
 ::view-transition-group(zoom){animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -185,8 +189,8 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
     <button class="tool" id="accountBtn">Войти</button>
     <button class="tool" id="moreBtn" aria-label="Действия">⋯</button>
   </div>
-  <section class="head">
-    <div class="titlerow">
+  <section class="head" id="head">
+    <div class="titlerow" id="titlerow">
       <h1 class="title" id="title"></h1>
     </div>
     <div class="meta" id="meta"></div>
@@ -699,20 +703,22 @@ const IC={link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4
   task:'<svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>',
   trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>'};
 
+const LOGO='<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#2f5bd3"/><g fill="#fff" opacity=".42"><rect x="84" y="84" width="150" height="150" rx="34"/><rect x="278" y="84" width="150" height="150" rx="34"/><rect x="84" y="278" width="150" height="150" rx="34"/></g><circle cx="318" cy="318" r="128" fill="#ffc24d" stroke="#fff" stroke-width="40"/></svg>';
+const APP='Projects Lens';
 function render(keepSpace){
   const path=[];for(let n=cur;n;n=n.parent)path.unshift(n);
-  $('crumbs').innerHTML=path.map((n,i)=>i===path.length-1?`<span class="here">${esc(n.name)}</span>`:`<button data-go="${n.id}">${esc(n.name)}</button><span class="sep">/</span>`).join('');
+  $('crumbs').innerHTML=path.map((n,i)=>n===root?(cur===root?`<h1 class="brand">${LOGO}${APP}</h1>`:`<button class="brand" data-go="${n.id}" aria-label="${APP}">${LOGO}<span>${APP}</span></button><span class="sep">/</span>`):i===path.length-1?`<span class="here">${esc(n.name)}</span>`:`<button data-go="${n.id}">${esc(n.name)}</button><span class="sep">/</span>`).join('');
   const t=$('title');t.textContent=cur.name;t.contentEditable=cur===root?'false':'true';t.title=cur===root?'':'Нажми, чтобы переименовать';
   const st=stats(cur),e=eff(cur);let meta='';
   if(cur!==root)meta+=cur.children.length?`<span class="pill s-${e}" title="Считается по подпунктам"><span class="d"></span>${LBL[e]}</span>`:`<button class="pill s-${e}" id="pillBtn" title="Сменить статус"><span class="d"></span>${LBL[e]} ▾</button>`;
   if(cur!==root&&cur.children.length)meta+=`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done} из ${st.total} · ${st.pct}%</span>`;
   if(st.block&&cur.children.length)meta+=`<span class="warn num">${st.block} ${st.block===1?'блокер':'блокера'}</span>`;
-  $('meta').innerHTML=meta;
+  $('meta').innerHTML=meta;$('titlerow').hidden=cur===root;$('head').hidden=cur===root&&!meta;
     const kidsWord=cur===root?'Проекты':'Подпункты';$('kidsLabel').textContent=kidsWord;$('grid').setAttribute('aria-label',kidsWord);
   $('grid').innerHTML=cur.children.map(card).join('')+`<label class="card add"><input id="newItem" placeholder="${cur===root?'+ Новый проект':'+ Новый подпункт'}" autocomplete="off"></label>`;
   if(keepSpace!==true)renderSpace();
   showEmpty();
-  document.title=cur===root?'Линза планов':cur.name+' · Линза планов';
+  document.title=cur===root?APP:`${cur.name} · ${APP}`;
 }
 function showEmpty(){$('importSec').hidden=syncing||cur!==root||root.children.length>0||!!root.body.trim()}
 const ADD_LINE='<div class="newline"><button class="tool" data-new="- [ ] ">+ Галочка</button><button class="tool" data-new="">+ Текст</button></div>';
