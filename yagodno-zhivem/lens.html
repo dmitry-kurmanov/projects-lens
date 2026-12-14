@@ -148,11 +148,6 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 
 <div class="wrap">
   <p class="err" id="err" role="alert" hidden></p>
-  <section class="gate" id="login" hidden>
-    <h1 class="title">Ягодно Живём</h1>
-    <p>Войди в Google, и планы синхронизируются с папкой «Yagodno Zhivem» в Google Drive. Без входа они хранятся только в этом браузере.</p>
-    <div class="actions"><button class="tool primary" id="loginBtn">Войти через Google</button><button class="tool" id="skipLoginBtn">Продолжить без входа</button></div>
-  </section>
   <div id="app" hidden>
   <section class="gate" id="importSec" hidden>
     <p>Планов пока нет. Начни с нового проекта ниже или загрузи папку с диска.</p>
@@ -247,7 +242,7 @@ let saveTimer=null,version=0,dirty=false,base=null,pushed;
 function setDirty(v){dirty=v;showState()}
 function showState(){
   const on=loggedIn(),net=navigator.onLine,a=$('accountBtn'),b=$('syncBtn');
-  a.textContent=on?`Вход: ${token.user??'Google'}`:'Войти';a.title=on?token.user??'':net?'Войти в Google и синхронизировать':'Нет сети';a.disabled=syncing||!on&&!net;
+  a.textContent=on?`Вход: ${token.user??'Google'}`:'Войти';a.title=on?token.user??'':net?'Войти в Google и синхронизировать':'Нет сети';a.disabled=syncing||!on&&!net;a.classList.toggle('primary',!on&&net);
   if(syncing)return;
   b.disabled=!net||on&&!dirty;b.textContent=!net?'Нет сети':on&&!dirty?'Синхронизировано':'Синхронизировать';
   b.title=!net?'Изменения отправятся, когда появится сеть':!on?'Войти в Google и синхронизировать':dirty?'Есть изменения, которых нет в Google Drive':'Всё отправлено в Google Drive';
@@ -283,20 +278,54 @@ function initLogin(){
   tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,
     callback:r=>r.error?tokenWait.rej(new Error(r.error_description||r.error)):tokenWait.res(r),
     error_callback:e=>tokenWait.rej(new Error(LOGIN_ERROR[e.type]??e.message??e.type))});
+  google.accounts.id.initialize({client_id:CLIENT_ID,context:'signin',cancel_on_tap_outside:false,itp_support:true,
+    callback:({credential})=>goGoogle({login_hint:JSON.parse(atob(credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email})});
 }
-function loadLogin(){
-  initLogin();if(tokenClient)return;
-  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=initLogin;document.head.appendChild(s);
+function loadLogin(then){
+  initLogin();if(tokenClient)return then?.();
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>{initLogin();then?.()};document.head.appendChild(s);
 }
 async function login(){
   if(!tokenClient){loadLogin();if(!tokenClient)throw new Error('вход Google ещё не загрузился, проверь сеть и попробуй ещё раз')}
-  const r=await new Promise((res,rej)=>{tokenWait={res,rej};tokenClient.requestAccessToken(token?.user?{login_hint:token.user}:{})});
-  rootId=undefined;saveToken({v:r.access_token,exp:Date.now()+r.expires_in*1000});
+  await acceptToken(await new Promise((res,rej)=>{tokenWait={res,rej};tokenClient.requestAccessToken(token?.user?{login_hint:token.user}:{})}));
+}
+async function acceptToken(r){
+  rootId=undefined;noSilent(false);saveToken({v:r.access_token,exp:Date.now()+r.expires_in*1000,user:token?.user});
   const about=await driveFetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)').then(r=>r.json()).catch(()=>null);
-  saveToken({...token,user:about?.user?.emailAddress});showState();
+  saveToken({...token,user:about?.user?.emailAddress??token.user});showState();
+  if(tokenClient)google.accounts.id.cancel();
+}
+const noSilent=v=>v===undefined?sessionStorage.getItem('noSilent'):v?sessionStorage.setItem('noSilent','1'):sessionStorage.removeItem('noSilent');
+async function goGoogle(opt){
+  const state=crypto.randomUUID(),silent=opt.prompt==='none';
+  sessionStorage.setItem('login',JSON.stringify({state,silent,path:pathOf(cur)}));
+  await flush();
+  const url='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CLIENT_ID,redirect_uri:new URL('./',location.href).href,response_type:'token',scope:SCOPE,state,...opt});
+  if(silent)location.replace(url);else location.assign(url);
+}
+function fromGoogle(){
+  const went=JSON.parse(sessionStorage.getItem('login')),p=new URLSearchParams(location.hash.slice(1));
+  sessionStorage.removeItem('login');
+  if(p.has('state'))history.replaceState(null,'',location.pathname);
+  if(!went)return null;
+  const ok=p.get('state')===went.state&&p.has('access_token');
+  if(!ok&&went.silent)noSilent(true);
+  return{...went,token:ok?{access_token:p.get('access_token'),expires_in:+p.get('expires_in')}:null};
+}
+const inUse=()=>editing||syncing||!!menuEl||!!document.activeElement?.closest?.('input,textarea,[contenteditable="true"]');
+async function renew(){
+  if(!token?.user||loggedIn()||noSilent()||!navigator.onLine)return false;
+  const net=await fetch('https://accounts.google.com/generate_204',{mode:'no-cors',cache:'no-store',signal:AbortSignal.timeout(3000)}).then(()=>true,()=>false);
+  if(!net||inUse()||loggedIn())return false;
+  await goGoogle({prompt:'none',login_hint:token.user});
+  return true;
+}
+async function enter(){
+  if(!navigator.onLine)return;
+  if(loggedIn())return sync(true);
+  if(!await renew()&&!loggedIn())loadLogin(()=>google.accounts.id.prompt());
 }
 function logout(){saveToken(null);rootId=undefined;showState()}
-function showLogin(v){$('login').hidden=!v;$('app').hidden=v;if(v){$('loginBtn').textContent=token?.user?`Войти как ${token.user}`:'Войти через Google';$('loginBtn').focus()}}
 async function driveFetch(url,opt={}){
   if(!loggedIn())throw new Error('вход в Google закончился, войди ещё раз');
   const r=await fetch(url,{...opt,headers:{...opt.headers,Authorization:'Bearer '+token.v}});
@@ -671,9 +700,7 @@ $('grid').addEventListener('touchstart',e=>{const c=e.target.closest('.card[data
   lp=setTimeout(()=>{lp='fired';const r=c.getBoundingClientRect();openMenu(r.left+12,r.top+40,statusItems(n))},500)},{passive:true});
 ['touchend','touchmove','touchcancel'].forEach(t=>$('grid').addEventListener(t,e=>{if(lp==='fired'&&t==='touchend'){e.preventDefault()}clearTimeout(lp);lp=null}));
 
-addEventListener('visibilitychange',()=>{if(!document.hidden){showState();autoSync(true)}else if(saveTimer)flush()});
-$('loginBtn').onclick=()=>login().then(()=>{showLogin(false);sync(false)},e=>fail(`Не удалось войти: ${e.message}`));
-$('skipLoginBtn').onclick=()=>showLogin(false);
+addEventListener('visibilitychange',()=>{if(!document.hidden){showState();if(loggedIn())autoSync(true);else renew()}else if(saveTimer)flush()});
 let syncing=false,again=false,autoTimer;
 const canAuto=()=>navigator.onLine&&loggedIn();
 function autoSync(check){clearTimeout(autoTimer);autoTimer=setTimeout(()=>{if((dirty||check)&&canAuto())sync(true)},1500)}
@@ -685,9 +712,9 @@ async function sync(auto){
   finally{syncing=false;btn.classList.remove('busy');btn.removeAttribute('aria-busy');showState();showEmpty();if(again){again=false;autoSync()}}
 }
 $('syncBtn').onclick=()=>sync(false);
-addEventListener('online',()=>{loadLogin();showState();autoSync(true)});
+addEventListener('online',()=>{showState();enter()});
 addEventListener('offline',showState);
-addEventListener('storage',e=>{if(e.key!=='token')return;const was=token?.user;loadToken();if(token?.user!==was)rootId=undefined;showState();if(loggedIn()&&!$('login').hidden){showLogin(false);sync(true)}});
+addEventListener('storage',e=>{if(e.key!=='token')return;const was=token?.user;loadToken();if(token?.user!==was)rootId=undefined;showState();if(loggedIn()&&tokenClient)google.accounts.id.cancel()});
 $('accountBtn').addEventListener('click',e=>{
   if(!loggedIn())return sync(false);
   e.stopPropagation();const[x,y]=at(e.currentTarget);
@@ -701,8 +728,10 @@ addEventListener('appinstalled',()=>installEvent=null);
 if(matchMedia('(display-mode: standalone)').matches)navigator.storage?.persist?.();
 navigator.serviceWorker?.register('sw.js').catch(console.error);
 Promise.all(['tree','dirty','base','pushed'].map(dbGet)).then(([tree,d,b,p])=>{
-  base=b??null;pushed=p;loadToken();initLogin();setTree(tree??emptyTree());setDirty(!!d);
-  if(navigator.onLine&&!loggedIn())showLogin(true);else{showLogin(false);if(canAuto())sync(true)}
+  const back=fromGoogle();
+  base=b??null;pushed=p;loadToken();initLogin();setTree(tree??emptyTree(),back?.path);setDirty(!!d);$('app').hidden=false;
+  if(back?.token)return acceptToken(back.token).then(()=>sync(true));
+  if(!back||back.silent)return enter();
 },e=>fail(`Не удалось открыть данные браузера: ${e.message}`));
 </script>
 

@@ -23,7 +23,7 @@ http
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
       return res.end('Not found')
     }
-    res.writeHead(200, { 'Content-Type': file[1] })
+    res.writeHead(200, { 'Content-Type': file[1], 'Referrer-Policy': 'no-referrer-when-downgrade' })
     res.end(await fs.readFile(path.join(here, file[0])))
   })
   .listen(port, '127.0.0.1', () => console.log(`Plan Lens: http://localhost:${port}`))
