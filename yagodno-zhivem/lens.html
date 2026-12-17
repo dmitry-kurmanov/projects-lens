@@ -43,7 +43,7 @@ button:focus-visible,[contenteditable]:focus-visible,textarea:focus-visible,inpu
 .crumbs .sep{color:var(--line);padding:0 1px}
 .crumbs .here{color:var(--fg);font-weight:500;padding:4px 6px}
 .tool{padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;color:var(--muted);background:var(--surface);white-space:nowrap}
-.tool:hover{color:var(--fg);border-color:var(--muted)}
+.tool:where(:not(:disabled)):hover{color:var(--fg);border-color:var(--muted)}
 .tool.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
 #accountBtn{max-width:240px;overflow:hidden;text-overflow:ellipsis}
 .tool.on{color:var(--accent);border-color:var(--accent)}
