@@ -47,10 +47,24 @@ button:focus-visible,[contenteditable]:focus-visible,textarea:focus-visible,inpu
 .tool.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
 #accountBtn{max-width:240px;overflow:hidden;text-overflow:ellipsis}
 .tool.on{color:var(--accent);border-color:var(--accent)}
+.tool.icon{display:inline-grid;place-items:center;padding:6px 8px}
+.tool.icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.acts{display:flex;flex:none}
+.acts button{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;color:var(--muted)}
+.acts svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.acts button:hover,.acts button:focus-visible{color:var(--fg);background:var(--bg)}
+.acts .ok:hover,.acts .ok:focus-visible{color:var(--accent)}
+@media(pointer:coarse){.acts button{width:40px;height:40px}}
+.titlerow:not(:has(.title:focus)) .acts,.titlerow:has(.title:focus) .trash{display:none}
+.titlerow .acts{align-self:center}
+.add .acts{position:absolute;right:8px;bottom:8px}
+.add:not(:has(input:focus:not(:placeholder-shown))) .acts{display:none}
+.md .acts{position:absolute;right:-60px;top:0}
+.md .acts button{width:26px;height:26px}
 
 .head{display:flex;flex-direction:column;gap:10px}
 .head[hidden],.label[hidden]{display:none}
-.titlerow{display:flex;align-items:flex-start;gap:12px}
+.titlerow{display:flex;align-items:flex-start;gap:12px;min-height:36px}
 .title{font-family:var(--f-display);font-weight:600;font-size:clamp(22px,4vw,32px);line-height:1.15;text-wrap:balance;margin:0;min-width:0;flex:1;outline:none;border-radius:6px;overflow-wrap:anywhere}
 .title[contenteditable="true"]{cursor:text}
 .title[contenteditable="true"]:hover{background:var(--surface)}
@@ -105,7 +119,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 .emptyspace{color:var(--muted);font-size:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .edhint{font-size:12px;color:var(--muted);padding:8px 20px;border-top:1px solid var(--line);background:var(--bg);font-family:var(--f-mono)}
 
-.md{max-width:calc(72ch + 34px);font-size:15px}
+.md{max-width:calc(72ch + 60px);font-size:15px}
 .md>*:first-child{margin-top:0}.md>*:last-child{margin-bottom:0}
 .md h1,.md h2,.md h3{font-family:var(--f-display);font-weight:500;line-height:1.25;margin:1.4em 0 .5em;text-wrap:balance}
 .md h1{font-size:22px}.md h2{font-size:18px}.md h3{font-size:15px}
@@ -126,12 +140,12 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 .md th,.md td{border-bottom:1px solid var(--line);padding:6px 12px 6px 0;text-align:left;vertical-align:top}
 .md th{font-weight:600;color:var(--muted);font-size:12px;letter-spacing:.03em}
 .md hr{border:0;border-top:1px solid var(--line);margin:1.2em 0}
-.md{padding-right:34px}
+.md{padding-right:60px}
 .md :is(p,li,h1,h2,h3){overflow-wrap:anywhere}
 .md [data-s]{position:relative;cursor:text;border-radius:5px}
-.md .trash{position:absolute;right:-34px;top:0;width:34px;height:26px;margin:0}
+.md .trash{position:absolute;right:-34px;top:0;width:26px;height:26px;margin:0}
 .md .line>div,.md .line>pre{margin:0}
-@media(hover:hover){.md .trash:not(:focus-visible){opacity:0}.md [data-s]:hover:not(:has([data-s]:hover))>.trash,.md textarea~.trash{opacity:.6}.md [data-s]>.trash:hover{opacity:1}}
+@media(hover:hover){.md .trash:not(:focus-visible){opacity:0}.md [data-s]:hover:not(:has([data-s]:hover))>.trash{opacity:.6}.md [data-s]>.trash:hover{opacity:1}}
 .md textarea{display:inline-block;vertical-align:top;width:100%;margin:0;padding:0;border:0;border-radius:3px;outline:2px solid var(--accent);outline-offset:3px;resize:none;overflow:hidden;background:transparent;color:inherit;font:inherit}
 .md input+textarea{margin-left:4px;width:calc(100% - 30px)}
 .md textarea.raw{font:13.5px/1.6 var(--f-mono)}
@@ -169,7 +183,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 #app{display:contents}
 #app[hidden]{display:none}
 .err{margin:0;padding:10px 14px;border-radius:8px;background:var(--danger-soft);color:var(--fg);border:1px solid var(--danger)}
-@media (max-width:640px){button.brand span{display:none}.crumbs button.brand{padding-right:4px}.top{flex-wrap:wrap}.crumbs,#note:not(:empty){flex-basis:100%}#note:empty{display:none}#accountBtn{flex:0 1 auto;max-width:calc(100% - 220px)}}
+@media (max-width:640px){button.brand span{display:none}.crumbs button.brand{padding-right:4px}.top{flex-wrap:wrap}.crumbs,#note:not(:empty){flex-basis:100%}#note:empty{display:none}#accountBtn{flex:1 1 0;min-width:0;max-width:max-content}}
 @media (max-width:520px){.grid{grid-template-columns:1fr}.space{padding:14px}}
 ::view-transition-group(zoom){animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -186,6 +200,8 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
   <div class="top">
     <nav class="crumbs" id="crumbs" aria-label="Breadcrumbs"></nav>
     <span class="note" id="note" role="status"></span>
+    <button class="tool icon" id="undoBtn" aria-label="Undo" disabled></button>
+    <button class="tool icon" id="redoBtn" aria-label="Redo" disabled></button>
     <button class="tool" id="syncBtn">Sync</button>
     <button class="tool" id="accountBtn">Sign in</button>
     <button class="tool" id="moreBtn" aria-label="Actions">⋯</button>
@@ -193,6 +209,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
   <section class="head" id="head">
     <div class="titlerow">
       <h1 class="title" id="title"></h1>
+      <span class="acts" id="titleActs"></span>
       <button class="trash" id="delBtn" title="Delete" aria-label="Delete item"></button>
     </div>
     <div class="meta" id="meta"></div>
@@ -280,7 +297,8 @@ function showState(){
   b.title=!net?'Changes will sync when you are back online':!on?'Sign in to Google and sync':dirty?'Some changes are not in Google Drive yet':'Everything is saved to Google Drive';
 }
 async function flush(){if(saveTimer){clearTimeout(saveTimer);saveTimer=null}await dbSet({tree:toPlain(root),base,dirty}).catch(fail)}
-function save(){version++;setDirty(true);dbSet({dirty}).catch(fail);clearTimeout(saveTimer);saveTimer=setTimeout(flush,300);autoSync()}
+function save(){remember();store()}
+function store(){version++;setDirty(true);dbSet({dirty}).catch(fail);clearTimeout(saveTimer);saveTimer=setTimeout(flush,300);autoSync()}
 function touch(n){
   n.edited=Date.now();fmSet(n.fm,'edited',new Date(n.edited).toISOString());
   for(let p=n.parent;p;p=p.parent)p.children.sort(byOrder);
@@ -544,13 +562,13 @@ function refresh(){
   if(focus==='newItem')$('newItem').focus();
 }
 async function syncOnce(){
-  const remote=await remoteTree(),local=toPlain(root),live=applyTree(mergeTree(base,local,remote)),tree=toPlain(root),at=version,loaded=look(local)!==look(tree);
+  const remote=await remoteTree(),was=fids(),local=toPlain(root),live=applyTree(mergeTree(base,local,remote)),tree=toPlain(root),at=version,loaded=look(local)!==look(tree);
   base=remote;
-  if(loaded)refresh();
+  if(loaded){forget();refresh()}
   if(look(tree)!==look(remote))setDirty(true);
   await flush();
   try{base=await push(tree,remote,live);pushed=undefined;if(version===at)setDirty(false);await dbSet({pushed})}
-  finally{await flush()}
+  finally{renameIds(was);await flush()}
   return loaded;
 }
 async function syncDrive(){
@@ -629,8 +647,8 @@ function editLine(el,o,caret){
   if('raw'in el.dataset)ta.className='raw';
   if(el.tagName==='LI'){const cb=el.querySelector(':scope>input,:scope>p>input');el.replaceChildren(...cb?[cb]:[],ta,...[...el.children].filter(c=>/^[UO]L$/.test(c.tagName)))}
   else{const p=document.createElement('p');p.dataset.s=el.dataset.s;el.replaceWith(p);p.append(ta);el=p}
-  addTrash(el);
-  const l=line={...o,n:cur,el,ta,body:cur.body},size=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'};
+  ta.insertAdjacentHTML('afterend',ACTS);
+  const l=line={...o,n:cur,el,ta,body:cur.body,was:{body:cur.body,fm:[...cur.fm],edited:cur.edited}},size=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'};
   ta.oninput=()=>{size();putLine(l,ta.value)};
   ta.onblur=()=>{if(line===l&&!pressed&&document.activeElement!==ta)renderSpace()};
   ta.onkeydown=e=>{
@@ -640,6 +658,11 @@ function editLine(el,o,caret){
     else if(e.key==='Backspace'&&l.pre&&!ta.value){e.preventDefault();renderSpace()}
   };
   ta.focus({preventScroll:true});size();const[from,to=from]=[caret??ta.value.length].flat();ta.setSelectionRange(from,to);el.scrollIntoView({block:'nearest'});
+}
+function cancelLine(l){
+  const{n,was}=l;
+  if(n.body!==was.body||n.edited!==was.edited){Object.assign(n,was);for(let p=n.parent;p;p=p.parent)p.children.sort(byOrder);save()}
+  renderSpace();
 }
 function putLine(l,val){
   const{n}=l;val=val.trimEnd();
@@ -712,7 +735,46 @@ const IC={link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4
   install:'<svg viewBox="0 0 24 24"><path d="M12 4H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2M8 21h8M12 17v4M17 3v7M14 7l3 3 3-3"/></svg>',
   download:'<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 17v3h16v-3"/></svg>',
   folder:'<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 16.5v-5M9.5 13.5l2.5-2.5 2.5 2.5"/></svg>',
-  logout:'<svg viewBox="0 0 24 24"><path d="M10 4H5v16h5M9 12h11M16 8l4 4-4 4"/></svg>'};
+  logout:'<svg viewBox="0 0 24 24"><path d="M10 4H5v16h5M9 12h11M16 8l4 4-4 4"/></svg>',
+  undo:'<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  redo:'<svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>',
+  ok:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  no:'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>'};
+const ACT_BUTTONS=`<button class="ok" type="button" title="Save" aria-label="Save">${IC.ok}</button><button class="no" type="button" title="Cancel" aria-label="Cancel">${IC.no}</button>`;
+const ACTS=`<span class="acts">${ACT_BUTTONS}</span>`;
+const MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
+$('titleActs').innerHTML=ACT_BUTTONS;
+$('undoBtn').innerHTML=IC.undo;$('undoBtn').title=MAC?'Undo (⌘Z)':'Undo (Ctrl+Z)';
+$('redoBtn').innerHTML=IC.redo;$('redoBtn').title=MAC?'Redo (⇧⌘Z)':'Redo (Ctrl+Y)';
+
+/* ---------- undo / redo: whole-tree snapshots; one step per open line or Edit session ---------- */
+let past=[],future=[],snap=null,lastGroup=null,edGroup=null;
+function remember(){
+  const now=toPlain(root),g=line??edGroup;
+  if(!g||g!==lastGroup){past.push({tree:snap,at:cur.fid});if(past.length>100)past.shift()}
+  future=[];lastGroup=g;
+  if(past.length&&look(past.at(-1).tree)===look(now)){past.pop();lastGroup=null}
+  snap=now;showHistory();
+}
+function forget(){past=[];future=[];snap=toPlain(root);lastGroup=null;showHistory()}
+function showHistory(){$('undoBtn').disabled=!past.length;$('redoBtn').disabled=!future.length}
+function byFid(id,n=root){if(n.fid===id)return n;for(const c of n.children){const r=byFid(id,c);if(r)return r}return null}
+function step(from,to){
+  if(!from.length)return;
+  const e=from.pop();to.push({tree:toPlain(root),at:e.at});
+  applyTree(e.tree);snap=toPlain(root);lastGroup=null;
+  const t=e.at&&byFid(e.at);if(t&&t!==cur){cur=t;editing=false}
+  while(!find(root,cur.id)){cur=cur.parent;editing=false}
+  store();render();showHistory();
+}
+const undo=()=>step(past,future),redo=()=>step(future,past);
+const fids=()=>{const m=new Map(),walk=n=>{m.set(n,n.fid);n.children.forEach(walk)};walk(root);return m};
+function renameIds(was){
+  const to=new Map();for(const[n,id]of was)if(n.fid!==id)to.set(id,n.fid);if(!to.size)return;
+  const fix=p=>{if(to.has(p.id))p.id=to.get(p.id);p.children.forEach(fix)};
+  for(const e of[...past,...future]){fix(e.tree);if(to.has(e.at))e.at=to.get(e.at)}
+  fix(snap);
+}
 
 const LOGO='<svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#2f5bd3"/><g fill="#fff" opacity=".42"><rect x="84" y="84" width="150" height="150" rx="34"/><rect x="278" y="84" width="150" height="150" rx="34"/><rect x="84" y="278" width="150" height="150" rx="34"/></g><circle cx="318" cy="318" r="128" fill="#ffc24d" stroke="#fff" stroke-width="40"/></svg>';
 const APP='Projects Lens';
@@ -726,7 +788,7 @@ function render(keepSpace){
   if(cur!==root&&cur.children.length)meta+=`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done} of ${st.total} · ${st.pct}%</span>`;
   $('meta').innerHTML=meta;$('head').hidden=cur===root;
     $('kidsLabel').hidden=cur===root;$('grid').setAttribute('aria-label',cur===root?'Projects':'Subitems');
-  $('grid').innerHTML=`<label class="card add"><input id="newItem" placeholder="${cur===root?'+ New project':'+ New subitem'}" autocomplete="off"></label>`+cur.children.map(card).join('');
+  $('grid').innerHTML=`<label class="card add"><input id="newItem" placeholder="${cur===root?'+ New project':'+ New subitem'}" autocomplete="off">${ACTS}</label>`+cur.children.map(card).join('');
   $('spaceSec').hidden=cur===root;
   if(keepSpace!==true)renderSpace();
   showEmpty();
@@ -735,7 +797,7 @@ function render(keepSpace){
 function showEmpty(){$('importSec').hidden=syncing||cur!==root||root.children.length>0||!!root.body.trim()}
 const ADD_LINE='<div class="newline"><button class="tool" data-new="- [ ] ">+ Checkbox</button><button class="tool" data-new="">+ Text</button></div>';
 function renderSpace(){
-  line=null;
+  line=null;edGroup=editing?{}:null;
   const sp=$('space');$('editBtn').textContent=editing?'Finish editing':'Edit';$('editBtn').classList.toggle('on',editing);
   sp.classList.toggle('editing',editing);
   if(editing){
@@ -800,20 +862,24 @@ const statusItems=n=>['todo','prog','done'].map(s=>({html:`<span class="d s-${s}
 function at(el){const r=el.getBoundingClientRect();return[r.left,r.bottom+6]}
 
 /* ---------- events ---------- */
+function addItem(){const v=$('newItem').value.trim();if(v)createChild(cur,v).then(()=>{render();$('newItem').focus()})}
 $('grid').addEventListener('click',e=>{
+  const act=e.target.closest('.add .acts button');if(act){if(act.classList.contains('ok'))addItem();else{$('newItem').value='';$('newItem').blur()}return}
   const dot=e.target.closest('[data-dot]');
   if(dot){const n=find(root,+dot.dataset.dot);if(!n.children.length){e.stopPropagation();openMenu(...at(dot),statusItems(n));return}}
   const del=e.target.closest('[data-del]');if(del)return askDelete(find(root,+del.dataset.del));
   const c=e.target.closest('.card[data-id]');if(c)go(find(root,+c.dataset.id),c);
 });
 $('grid').addEventListener('keydown',e=>{
-  if(e.target.id==='newItem'&&e.key==='Enter'){const v=e.target.value.trim();if(!v)return;
-    createChild(cur,v).then(()=>{render();$('newItem').focus()});return}
+  if(e.target.id==='newItem'&&e.key==='Enter'){addItem();return}
   const c=e.target.closest('.card[data-id]');if(c&&e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(find(root,+c.dataset.id),c)}
 });
 $('meta').addEventListener('click',e=>{const p=e.target.closest('#pillBtn');if(p){e.stopPropagation();openMenu(...at(p),statusItems(cur))}});
 $('crumbs').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(find(root,+b.dataset.go))});
 $('title').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}if(e.key==='Escape'){e.target.textContent=cur.name;e.target.blur()}});
+$('titleActs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('no'))$('title').textContent=cur.name;$('title').blur()});
+$('undoBtn').onclick=undo;$('redoBtn').onclick=redo;
+addEventListener('mousedown',e=>{if(e.target.closest?.('.acts'))e.preventDefault()});
 let titleWas;
 $('title').addEventListener('focus',()=>titleWas=cur.name);
 $('title').addEventListener('blur',e=>{const v=e.target.textContent.replace(/\s+/g,' ').trim();if(cur!==root&&v&&v!==titleWas&&v!==cur.name)renameNode(cur,v).then(render);else render()});
@@ -821,6 +887,7 @@ $('editBtn').onclick=()=>{editing=!editing;renderSpace()};
 $('space').addEventListener('click',e=>{
   if(e.target.closest('[data-edit]')){editing=true;renderSpace();return}
   if(editing||e.target.closest('a,textarea'))return;
+  const act=e.target.closest('.acts button');if(act){if(line)act.classList.contains('ok')?renderSpace():cancelLine(line);return}
   const del=e.target.closest('.trash');if(del)return askDeleteLine(del.parentElement);
   const cb=e.target.closest('input[type=checkbox][data-i]');
   if(cb){if(line?.empty&&line.el.contains(cb)&&cb.closest('li')===line.el)return;
@@ -840,6 +907,7 @@ document.addEventListener('click',e=>{if(menuEl&&!menuEl.contains(e.target))clos
 document.addEventListener('keydown',e=>{
   if($('confirm').open)return;
   const typing=/INPUT|TEXTAREA/.test(e.target.tagName)||e.target.isContentEditable;
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&/^Key[ZY]$/.test(e.code)&&(!typing||e.target.id==='newItem'&&!e.target.value)){e.preventDefault();e.code==='KeyY'||e.shiftKey?redo():undo();return}
   if(e.key==='Escape'){if(menuEl){closeMenu();return}
     if(editing){editing=false;renderSpace();return}if(typing){e.target.blur();return}if(cur.parent)go(cur.parent);return}
   if(typing)return;
@@ -888,7 +956,7 @@ if(matchMedia('(display-mode: standalone)').matches)navigator.storage?.persist?.
 navigator.serviceWorker?.register('sw.js').catch(console.error);
 Promise.all(['tree','dirty','base','pushed'].map(dbGet)).then(([tree,d,b,p])=>{
   const back=fromGoogle();
-  base=b??null;pushed=p;loadToken();initLogin();setTree(tree??emptyTree(),back?.path);setDirty(!!d);$('app').hidden=false;
+  base=b??null;pushed=p;loadToken();initLogin();setTree(tree??emptyTree(),back?.path);forget();setDirty(!!d);$('app').hidden=false;
   if(back?.token)return acceptToken(back.token).then(()=>sync(true));
   if(!back||back.silent)return enter();
 },e=>fail(`Could not open browser storage: ${e.message}`));
