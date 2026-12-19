@@ -79,6 +79,10 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 
 .label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:10px}
 .label .grow{flex:1;height:1px;background:var(--line)}
+.groups{display:flex;flex-direction:column;gap:20px}
+.groups .card{min-height:var(--card-h,0)}
+.glabel{display:flex;align-items:center;gap:7px;margin:0 0 9px;font:500 13px/1.4 var(--f-body);color:var(--muted)}
+.glabel .d{width:8px;height:8px;border-radius:50%;background:var(--c)}
 .grid{display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .card{position:relative;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 12px 16px;display:flex;flex-direction:column;gap:10px;min-width:0;transition:border-color .15s;cursor:zoom-in}
 .card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;background:linear-gradient(90deg,var(--c) 4px,transparent 0);pointer-events:none}
@@ -216,7 +220,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
   </section>
   <section id="kidsSec">
     <div class="label" id="kidsLabel" style="margin-bottom:10px"><span>Subitems</span><span class="grow"></span></div>
-    <div class="grid" id="grid" aria-label="Subitems"></div>
+    <div class="groups" id="grid" aria-label="Subitems"></div>
   </section>
   <section id="spaceSec">
     <div class="spacebar" style="margin-bottom:10px">
@@ -789,7 +793,7 @@ function render(keepSpace){
   if(cur!==root&&cur.children.length)meta+=`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done} of ${st.total} · ${st.pct}%</span>`;
   $('meta').innerHTML=meta;$('head').hidden=cur===root;
     $('kidsLabel').hidden=cur===root;$('grid').setAttribute('aria-label',cur===root?'Projects':'Subitems');
-  $('grid').innerHTML=`<label class="card add"><input id="newItem" placeholder="${cur===root?'+ New project':'+ New subitem'}" autocomplete="off">${ACTS}</label>`+cur.children.map(card).join('');
+  $('grid').innerHTML=groups(cur);evenCards();
   $('spaceSec').hidden=cur===root;
   if(keepSpace!==true)renderSpace();
   showEmpty();
@@ -809,6 +813,17 @@ function renderSpace(){
   if(!cur.body.trim()){sp.innerHTML=`<div class="emptyspace">Nothing here yet. Add notes, links, images and checklists.</div>`+(hasMd?ADD_LINE:'<button class="tool" data-edit>Add note</button>');return}
   sp.innerHTML='<div class="md" id="mdv"></div>'+(hasMd?ADD_LINE:'');renderMd(cur,$('mdv'));
 }
+function groups(n){
+  const add=`<label class="card add"><input id="newItem" placeholder="${n===root?'+ New project':'+ New subitem'}" autocomplete="off">${ACTS}</label>`;
+  return['prog','todo','done'].map((s,i)=>{const cs=n.children.filter(c=>eff(c)===s);if(i&&!cs.length)return'';
+    return`<section class="group">${cs.length?`<h2 class="glabel s-${s}"><span class="d"></span>${LBL[s]}</h2>`:''}<div class="grid">${i?'':add}${cs.map(card).join('')}</div></section>`}).join('');
+}
+function evenCards(){
+  const g=$('grid');g.style.removeProperty('--card-h');
+  g.style.setProperty('--card-h',Math.max(0,...[...g.querySelectorAll('.card')].map(c=>c.offsetHeight))+'px');
+}
+addEventListener('resize',()=>{if(root)evenCards()});
+document.fonts?.ready.then(()=>{if(root)evenCards()});
 function card(c){
   const e=eff(c),st=stats(c),has=c.children.length,k=counts(c.body);
   const kids=c.children.slice(0,4).map(x=>`<li class="s-${eff(x)}"><span class="d"></span><span>${esc(x.name)}</span></li>`).join('')+(c.children.length>4?`<li><span></span><span>${c.children.length-4} more</span></li>`:'');
@@ -818,7 +833,7 @@ function card(c){
     <div class="chead"><span class="cname" title="${esc(c.name)}">${esc(c.name)}</span>
       <button class="dotbtn ${has?'fixed':''}" data-dot="${c.id}" title="${has?LBL[e]+', calculated from subitems':LBL[e]+', click to change'}" aria-label="Status: ${LBL[e]}"><span></span></button></div>
     ${has?`<ul class="kids">${kids}</ul>`:(sn?`<div class="snip">${esc(sn)}</div>`:'')}
-    <div class="cfoot">${has?`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done}/${st.total}</span>`:`<span>${LBL[e]}</span>`}<span class="badges">${badges}</span><button class="trash" data-del="${c.id}" title="Delete" aria-label="Delete “${esc(c.name)}”">${IC.trash}</button></div>
+    <div class="cfoot">${has?`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done}/${st.total}</span>`:''}<span class="badges">${badges}</span><button class="trash" data-del="${c.id}" title="Delete" aria-label="Delete “${esc(c.name)}”">${IC.trash}</button></div>
   </div>`;
 }
 
