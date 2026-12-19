@@ -235,7 +235,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 <script src="https://accounts.google.com/gsi/client"></script>
 <script>
 /* ---------- model ---------- */
-const LBL={todo:'Not started',prog:'In progress',done:'Done'};
+const LBL={todo:'Later',prog:'In progress',done:'Done'};
 const TO_FILE={todo:'todo',prog:'in-progress',done:'done'};
 const FROM_FILE={todo:'todo','in-progress':'prog',blocked:'prog',done:'done'};
 let uid=0;
@@ -267,7 +267,8 @@ function serialize(n){
   return(head+(n.body?(head?'\n':'')+n.body+'\n':'')).replace(/\n/g,n.eol);
 }
 const latest=n=>Math.max(n.edited??0,...n.children.map(latest));
-const byOrder=(a,b)=>latest(b)-latest(a)||(isNaN(a.order)?Infinity:a.order)-(isNaN(b.order)?Infinity:b.order)||a.dirName.localeCompare(b.dirName);
+const RANK={prog:0,todo:1,done:2};
+const byOrder=(a,b)=>RANK[eff(a)]-RANK[eff(b)]||latest(b)-latest(a)||(isNaN(a.order)?Infinity:a.order)-(isNaN(b.order)?Infinity:b.order)||a.dirName.localeCompare(b.dirName);
 const isNew=id=>id.startsWith('new-');
 const newId=()=>'new-'+crypto.randomUUID();
 function fill(n,o){
@@ -311,8 +312,8 @@ async function createChild(p,name){
   const dirName=safeName(name);
   if(p.children.some(c=>c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`${p===root?'Project':'Subitem'} “${dirName}” already exists`);
   const order=Math.min(1,...p.children.map(c=>c.order).filter(x=>!isNaN(x)))-1;
-  const fm=['status: todo',`order: ${order}`];if(dirName!==name)fm.push(`title: ${JSON.stringify(name)}`);
-  const n={id:++uid,fid:newId(),dirName,parent:p,fm,body:'',eol:p.eol,name,status:'todo',order,children:[]};p.children.push(n);touch(n);
+  const fm=['status: in-progress',`order: ${order}`];if(dirName!==name)fm.push(`title: ${JSON.stringify(name)}`);
+  const n={id:++uid,fid:newId(),dirName,parent:p,fm,body:'',eol:p.eol,name,status:'prog',order,children:[]};p.children.push(n);touch(n);
 }
 async function renameNode(n,name){
   const dirName=safeName(name);
@@ -858,7 +859,7 @@ function askDelete(n){
   confirmDelete(`Delete “${n.name}”?`,inside?`Subitems that will be deleted too: ${inside}.`:n.body.trim()?'Its notes will be deleted too.':'',()=>deleteNode(n).then(()=>n===cur?go(n.parent):render()));
 }
 $('confirm').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
-const statusItems=n=>['todo','prog','done'].map(s=>({html:`<span class="d s-${s}"></span>${LBL[s]}${n.status===s?' ✓':''}`,fn:()=>{closeMenu();setStatus(n,s);render()}}));
+const statusItems=n=>['prog','todo','done'].map(s=>({html:`<span class="d s-${s}"></span>${LBL[s]}${n.status===s?' ✓':''}`,fn:()=>{closeMenu();setStatus(n,s);render()}}));
 function at(el){const r=el.getBoundingClientRect();return[r.left,r.bottom+6]}
 
 /* ---------- events ---------- */
