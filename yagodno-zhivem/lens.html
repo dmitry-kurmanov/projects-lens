@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Projects Lens</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -28,7 +28,7 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5}
-.wrap{max-width:1080px;margin:0 auto;padding-inline:16px;padding-block:14px 56px;display:flex;flex-direction:column;gap:20px}
+.wrap{max-width:1080px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(56px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:20px}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible,[contenteditable]:focus-visible,textarea:focus-visible,input:focus-visible,.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 
@@ -93,7 +93,6 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 .dotbtn{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;margin:-2px -4px 0 0}
 .dotbtn span{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--cs);transition:transform .12s}
 .dotbtn:hover span{transform:scale(1.2)}
-.dotbtn.fixed{cursor:zoom-in}
 .kids{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
 .kids li{display:flex;align-items:center;gap:7px;min-width:0}
 .kids li .d{width:6px;height:6px;border-radius:50%;flex:none;background:var(--c)}
@@ -193,6 +192,57 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 #app{display:contents}
 #app[hidden]{display:none}
 .err{margin:0;padding:10px 14px;border-radius:8px;background:var(--danger-soft);color:var(--fg);border:1px solid var(--danger)}
+.tomato{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:28px;height:28px;padding:0 5px;border-radius:7px;flex:none;color:var(--muted);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+.tomato svg{width:17px;height:17px;flex:none}
+.tomato:hover,.tomato:focus-visible{background:var(--bg);color:var(--fg)}
+.tomato.big{position:relative;width:44px;height:44px;padding:0;border-radius:10px}
+.tomato.big svg{width:38px;height:38px}
+.tomato.big b{position:absolute;inset:calc(3px + 38px*14/24) 0 auto;transform:translateY(-50%);text-align:center;font-size:12px;font-weight:600;color:#fff;line-height:1;text-box:trim-both cap alphabetic;pointer-events:none}
+.tomato.big:hover,.tomato.big:focus-visible{background:var(--surface)}
+.top>.tomato.big{margin-block:-6px}
+.cfoot .tomato{margin:-6px 0 -6px auto}.cfoot .tomato+.trash{margin-left:0}
+.meta .tomato{border:1px solid var(--line);background:var(--surface);height:26px}
+.md .ltomato{display:inline-grid;place-items:center;width:24px;height:24px;margin:-4px 0 -4px 4px;vertical-align:middle;border-radius:6px;color:var(--muted)}
+.md .ltomato svg{width:15px;height:15px}
+@media(hover:hover){.md .ltomato:hover{background:var(--bg)}}
+@media(hover:hover){.md .ltomato:not(:focus-visible){opacity:0}.md li:hover:not(:has(li:hover))>.ltomato,.md li:hover:not(:has(li:hover))>p>.ltomato{opacity:1}}
+@media(pointer:coarse){.tomato{min-width:44px;height:44px}.cfoot .tomato{margin:-14px -4px -14px auto}.meta .tomato{height:44px}.md .ltomato{width:44px;height:44px;margin:-12px -10px -12px 0}}
+.sched{display:flex;flex-direction:column;gap:12px;width:100%;max-width:640px;margin:0 auto;--row:var(--surface)}
+.sched:not(.on){display:none}
+body.sched-open :is(#head,#kidsSec,#spaceSec,#importSec){display:none!important}
+.shead{display:flex;align-items:center;gap:10px}
+.shead h2{flex:1;margin:0;font:600 clamp(22px,4vw,28px)/1.2 var(--f-display);outline:none}
+#schedClose{width:36px;height:36px;padding:0}#schedClose svg{width:18px;height:18px}
+.plist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.prow{display:flex;align-items:center;gap:2px;padding:4px 4px 4px 0;min-height:52px;border-radius:8px;background:var(--row)}
+.prow.dragging{opacity:.6;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.pgrip{width:20px;align-self:stretch;display:grid;place-items:center;color:var(--muted);opacity:.55;cursor:grab;touch-action:none;border-radius:6px}
+.pgrip svg{width:8px;height:14px;fill:currentColor}
+.pgrip:hover,.prow.dragging .pgrip{opacity:1}
+.prow.closed{padding-left:4px}
+.tick{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:50%}
+.tick span{width:20px;height:20px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;color:var(--done)}
+.tick svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+button.tick:hover span{border-color:var(--done)}button.tick:hover svg{opacity:1}
+.closed .tick span{background:var(--done);border-color:var(--done);color:var(--surface)}.closed .tick svg{opacity:1}
+.pbody{flex:1;min-width:0;display:flex;flex-direction:column;padding:2px 0}
+.ptext{display:block;width:100%;margin:0;padding:1px 4px;border:0;border-radius:4px;resize:none;overflow:hidden;background:transparent;color:var(--fg);font:inherit;font-size:14px;line-height:1.4}
+.ptext:hover{background:var(--surface)}
+.closed .ptext{color:var(--muted);text-decoration:line-through;padding:1px 4px;overflow-wrap:anywhere}
+.psub{font-size:12px;color:var(--muted);padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .trash,.prow .tomato{margin:0;width:32px;height:32px;min-width:0;padding:0}
+.prow .tomato svg{width:18px;height:18px}
+.pempty{margin:0;color:var(--muted);font-size:14px}
+.pdone[hidden],.pempty[hidden]{display:none}
+.pdone{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.dhead{display:flex;align-items:center;gap:8px}
+.dtoggle{flex:1;display:flex;align-items:center;gap:6px;padding:8px 6px;border-radius:7px;font-weight:600;font-size:14px;text-align:left}
+.dtoggle:hover{background:var(--bg)}
+.dtoggle svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.dtoggle[aria-expanded="true"] svg{transform:rotate(90deg)}
+.dday{margin:8px 0 4px 4px;font:600 12px/1.4 var(--f-body);letter-spacing:.04em;color:var(--muted)}
+@media(pointer:coarse){.pgrip{width:44px}.tick{width:44px;height:44px}.prow .trash,.prow .tomato{width:44px;height:44px}.ptext{font-size:16px}.dtoggle{min-height:44px}#doneClear{min-height:44px}#schedClose{width:44px;height:44px}}
+@media (max-width:640px){.top>.crumbs{order:-1}.top>#note{order:1;overflow:hidden;text-overflow:ellipsis}}
 @media (max-width:640px){button.brand span{display:none}.crumbs button.brand{padding-right:4px}.top{flex-wrap:wrap}.crumbs,#note:not(:empty){flex-basis:100%}#note:empty{display:none}#accountBtn{flex:1 1 0;min-width:0;max-width:max-content}}
 @media (max-width:520px){.grid{grid-template-columns:1fr}.space{padding:14px}.md .grip{left:-15px;width:14px}}
 ::view-transition-group(zoom){animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
@@ -208,6 +258,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
   </section>
   <input type="file" id="importInput" class="vh" webkitdirectory multiple tabindex="-1" aria-hidden="true">
   <div class="top">
+    <button class="tomato big" id="schedBtn" aria-expanded="false" aria-controls="sched"></button>
     <nav class="crumbs" id="crumbs" aria-label="Breadcrumbs"></nav>
     <span class="note" id="note" role="status"></span>
     <button class="tool icon" id="undoBtn" aria-label="Undo" disabled></button>
@@ -216,6 +267,15 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
     <button class="tool" id="accountBtn">Sign in</button>
     <button class="tool" id="moreBtn" aria-label="Actions">⋯</button>
   </div>
+  <aside class="sched" id="sched" aria-labelledby="schedTitle">
+    <div class="shead"><h2 id="schedTitle" tabindex="-1">Scheduler</h2><button class="tool icon" id="schedClose" title="Close (Esc)" aria-label="Close scheduler"></button></div>
+    <ul class="plist" id="openList" aria-label="Open pomodoros"></ul>
+    <p class="pempty" id="openEmpty">Nothing planned. Add a pomodoro with the tomato button on a project, a subitem or a checkbox line.</p>
+    <section class="pdone" id="doneSec">
+      <div class="dhead"><button class="dtoggle" id="doneToggle" aria-expanded="false" aria-controls="doneBox"></button><button class="tool" id="doneClear">Delete all</button></div>
+      <div id="doneBox" hidden></div>
+    </section>
+  </aside>
   <section class="head" id="head">
     <div class="titlerow">
       <h1 class="title" id="title"></h1>
@@ -250,8 +310,10 @@ const TO_FILE={todo:'todo',prog:'in-progress',done:'done'};
 const FROM_FILE={todo:'todo','in-progress':'prog',blocked:'prog',done:'done'};
 let uid=0;
 function leaves(n){return n.children.length?n.children.flatMap(leaves):[n]}
-function eff(n){if(!n.children.length)return n.status;const s=n.children.map(eff);
-  if(s.every(x=>x==='done'))return'done';if(s.every(x=>x==='todo'))return'todo';return'prog'}
+const openFids=()=>new Set((root?.sched??[]).filter(p=>p.open).map(p=>p.node));
+function eff(n,open=openFids()){if(n.status==='done')return'done';return open.has(n.fid)||n.children.some(c=>eff(c,open)==='prog')?'prog':'todo'}
+const subtree=n=>[n,...n.children.flatMap(subtree)];
+const frozen=n=>{for(let x=n;x&&x!==root;x=x.parent)if(x.status==='done')return true;return false};
 function stats(n){const l=leaves(n),d=l.filter(x=>x.status==='done').length;return{total:l.length,done:d,pct:l.length?Math.round(d/l.length*100):0}}
 function find(n,id){if(n.id===id)return n;for(const c of n.children){const r=find(c,id);if(r)return r}return null}
 function safeName(s){return s.replace(/[\/\\:*?"<>|]/g,'-').trim()||'Untitled'}
@@ -290,9 +352,9 @@ function toNode(o,parent){
   n.children=o.children.map(c=>toNode(c,n)).sort(byOrder);
   return n;
 }
-const toPlain=n=>({id:n.fid,name:n.dirName,text:serialize(n),children:n.children.map(toPlain)});
+const toPlain=n=>({id:n.fid,name:n.dirName,text:serialize(n),children:n.children.map(toPlain),...n.sched&&{sched:writeSched(n.sched)}});
 const emptyTree=()=>({name:ROOT_NAME,text:'',children:[]});
-function setTree(plain,path=[]){uid=0;root=toNode(plain,null);cur=nodeAt(path);render()}
+function setTree(plain,path=[]){uid=0;root=toNode(plain,null);root.sched=plain.sched==null?null:readSched(plain.sched);if(!root.sched)migrate();settle();cur=nodeAt(path);render()}
 
 const db=new Promise((res,rej)=>{const r=indexedDB.open('plan-lens',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 async function dbGet(k){const d=await db;return new Promise((res,rej)=>{const r=d.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -308,7 +370,7 @@ function showState(){
   b.title=!net?'Changes will sync when you are back online':!on?'Sign in to Google and sync':dirty?'Some changes are not in Google Drive yet':'Everything is saved to Google Drive';
 }
 async function flush(){if(saveTimer){clearTimeout(saveTimer);saveTimer=null}await dbSet({tree:toPlain(root),base,dirty}).catch(fail)}
-function save(){remember();store()}
+function save(){settle();remember();store()}
 function store(){version++;setDirty(true);dbSet({dirty}).catch(fail);clearTimeout(saveTimer);saveTimer=setTimeout(flush,300);autoSync()}
 function touch(n){
   n.edited=Date.now();fmSet(n.fm,'edited',new Date(n.edited).toISOString());
@@ -317,20 +379,79 @@ function touch(n){
 }
 const pathOf=n=>n.parent?[...pathOf(n.parent),n.dirName]:[];
 function nodeAt(path){let n=root;for(const p of path){const c=n.children.find(x=>x.dirName===p);if(!c)break;n=c}return n}
-function setStatus(n,s){if(n.status===s)return;n.status=s;fmSet(n.fm,'status',TO_FILE[s]);touch(n)}
+function setStatus(n,s){
+  if(eff(n)===s||n.parent&&frozen(n.parent))return;
+  if(s==='prog'){n.status='prog';addPomo(n,`Next step for ${n.name}`)}
+  else{const all=subtree(n),ids=new Set(all.map(x=>x.fid));for(const x of all){x.status=s;fmSet(x.fm,'status',TO_FILE[s])}root.sched=root.sched.filter(p=>!p.open||!ids.has(p.node))}
+  touch(n);
+}
 async function createChild(p,name){
   const dirName=safeName(name);
   if(p.children.some(c=>c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`${p===root?'Project':'Subitem'} “${dirName}” already exists`);
   const order=Math.min(1,...p.children.map(c=>c.order).filter(x=>!isNaN(x)))-1;
   const fm=['status: in-progress',`order: ${order}`];if(dirName!==name)fm.push(`title: ${JSON.stringify(name)}`);
-  const n={id:++uid,fid:newId(),dirName,parent:p,fm,body:'',eol:p.eol,name,status:'prog',order,children:[]};p.children.push(n);touch(n);
+  const n={id:++uid,fid:newId(),dirName,parent:p,fm,body:'',eol:p.eol,name,status:'prog',order,children:[]};p.children.push(n);addPomo(n,`First step for ${name}`);touch(n);
 }
 async function renameNode(n,name){
   const dirName=safeName(name);
   if(n.parent.children.some(c=>c!==n&&c.dirName.toLowerCase()===dirName.toLowerCase()))return fail(`${n.parent===root?'Project':'Subitem'} “${dirName}” already exists`);
   n.name=name;n.dirName=dirName;fmSet(n.fm,'title',dirName===name?null:JSON.stringify(name));fmSet(n.fm,'renamed',new Date().toISOString());touch(n);
 }
-async function deleteNode(n){const p=n.parent;p.children=p.children.filter(c=>c!==n);if(p===root)save();else touch(p)}
+async function deleteNode(n){
+  const p=n.parent,ids=new Set(subtree(n).map(x=>x.fid));
+  root.sched=root.sched.filter(x=>!x.open||!ids.has(x.node));
+  p.children=p.children.filter(c=>c!==n);if(p===root)save();else touch(p);
+}
+
+/* ---------- Scheduler: one Scheduler.md in the root folder, one list line per Pomodoro, its data in an HTML comment ---------- */
+const SCHED='Scheduler.md';
+const SCHED_LINE=/^\s*[-*+] \[([ xX])\][ \t]?(.*?)(?: <!-- (\{[^<]*\}) -->)?\s*$/;
+const hash=s=>crc32(new TextEncoder().encode(s)).toString(36);
+function readSched(text){
+  const seen=new Map(),out=[];
+  for(const row of(text||'').replace(/\r/g,'').split('\n')){
+    const m=row.match(SCHED_LINE);if(!m)continue;
+    let o={};try{o=m[3]?JSON.parse(m[3]):{}}catch{}
+    const k=row.trim(),i=seen.get(k)??0;seen.set(k,i+1);
+    const open=m[1]===' ';
+    out.push({id:String(o.id||'x'+hash(k+'#'+i)),text:m[2].trim(),node:o.item??null,name:o.name??'',open,at:open?null:o.closed??''});
+  }
+  return out;
+}
+const metaText=o=>JSON.stringify(o).replace(/</g,'\\u003c').replace(/>/g,'\\u003e');
+const closedFirst=(a,b)=>(b.at||'').localeCompare(a.at||'')||a.id.localeCompare(b.id);
+function writeSched(list){
+  const rows=[...list.filter(p=>p.open),...list.filter(p=>!p.open).sort(closedFirst)];
+  return rows.map(p=>`- [${p.open?' ':'x'}] ${p.text.replace(/\s+/g,' ').trim()} <!-- ${metaText({id:p.id,item:p.node??undefined,name:p.name||undefined,closed:p.open?undefined:p.at||undefined})} -->\n`).join('');
+}
+function mergeSched(b,l,r){
+  if(l===r||b===r)return l;if(b===l)return r;
+  const B=new Map(readSched(b).map(p=>[p.id,p])),L=readSched(l),R=readSched(r),Lm=new Map(L.map(p=>[p.id,p])),Rm=new Map(R.map(p=>[p.id,p])),all=new Map();
+  for(const id of new Set([...Lm.keys(),...Rm.keys()])){
+    const x=Lm.get(id),y=Rm.get(id),o=B.get(id);
+    if(x&&y){const f=k=>o&&x[k]===o[k]?y[k]:x[k];all.set(id,{id,text:f('text'),node:f('node'),name:f('name'),open:x.open&&y.open,at:x.open&&y.open?null:[x.at,y.at].filter(v=>v!=null).sort()[0]})}
+    else if(!o)all.set(id,x??y);
+  }
+  const opens=list=>list.filter(p=>all.get(p.id)?.open).map(p=>p.id),lo=opens(L),ro=opens(R),bo=[...B.values()].filter(p=>p.open).map(p=>p.id);
+  const kept=(a,c)=>{const s=new Set(c);return a.filter(i=>s.has(i))},unmoved=b!=null&&kept(lo,bo).join()===kept(bo,lo).join();
+  const[main,other]=unmoved?[ro,lo]:[lo,ro],order=[...main];
+  other.forEach((id,i)=>{if(order.includes(id))return;const prev=other.slice(0,i).reverse().find(x=>order.includes(x));order.splice(prev?order.indexOf(prev)+1:0,0,id)});
+  return writeSched([...order.map(id=>all.get(id)),...[...all.values()].filter(p=>!p.open)]);
+}
+const pomo=(n,text,id=crypto.randomUUID().slice(0,13))=>({id,text,node:n.fid,name:n.name,open:true,at:null});
+function addPomo(n,text,after){const p=pomo(n,text),s=root.sched,i=after?s.indexOf(after):-1;if(i<0)s.push(p);else s.splice(i+1,0,p);return p}
+function migrate(){
+  root.sched=[];
+  for(const n of subtree(root).slice(1))if(!n.children.length&&n.status==='prog'&&!frozen(n))root.sched.push(pomo(n,`Next step for ${n.name}`,'m-'+n.fid));
+}
+function settle(){
+  if(!root.sched)return;
+  const open=openFids(),walk=n=>{n.children.forEach(walk);n.children.sort(byOrder);if(n===root)return;const s=eff(n,open);if(n.status!==s){n.status=s;fmSet(n.fm,'status',TO_FILE[s])}};
+  walk(root);
+  const live=new Map(subtree(root).map(n=>[n.fid,n]));
+  for(const p of root.sched){const n=live.get(p.node);if(n&&p.name!==n.name)p.name=n.name}
+}
+const countIn=n=>{const ids=new Set(subtree(n).map(x=>x.fid));return root.sched.filter(p=>p.open&&ids.has(p.node)).length};
 
 let token=null,tokenWait,tokenClient=null,expiry;
 const LOGIN_ERROR={popup_closed:'the sign-in window was closed',popup_failed_to_open:'the browser blocked the sign-in window'};
@@ -363,7 +484,7 @@ async function acceptToken(r){
 const noSilent=v=>v===undefined?sessionStorage.getItem('noSilent'):v?sessionStorage.setItem('noSilent','1'):sessionStorage.removeItem('noSilent');
 async function goGoogle(opt){
   const state=crypto.randomUUID(),silent=opt.prompt==='none';
-  sessionStorage.setItem('login',JSON.stringify({state,silent,path:pathOf(cur)}));
+  sessionStorage.setItem('login',JSON.stringify({state,silent,path:pathOf(cur),sched:schedOn}));
   await flush();
   const url='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CLIENT_ID,redirect_uri:new URL('./',location.href).href,response_type:'token',scope:SCOPE,state,...opt});
   if(silent)location.replace(url);else location.assign(url);
@@ -438,6 +559,7 @@ async function driveTree(known){
   return kids;
 }
 const isReadme=f=>f.name===README&&f.mimeType!==FOLDER;
+const isSched=f=>f.name===SCHED&&f.mimeType!==FOLDER;
 const isNode=f=>f.mimeType===FOLDER&&!f.name.startsWith('.');
 
 /* ---------- merge: base = what Google Drive held after the last sync ---------- */
@@ -515,7 +637,7 @@ function mergeTree(b,l,r){
     }
     return{...mergeContent(b,l,r),id:r.id,key:l.id,children};
   };
-  return node(b,l,r);
+  return{...node(b,l,r),sched:mergeSched(b?.sched,l.sched??'',r.sched??'')};
 }
 
 async function remoteTree(){
@@ -523,18 +645,19 @@ async function remoteTree(){
   if(base&&base.id!==rootId)base=null;
   const known=new Map(),texts=new Map(Object.entries(!base&&pushed||{}));
   const add=(p,id)=>{if(!known.has(p))known.set(p,new Set());known.get(p).add(id)};
-  const walk=(n,id)=>{if(n.readme){add(id,n.readme.id);texts.set(n.readme.id,{t:n.text,m:n.readme.m})}for(const c of n.children)if(!isNew(c.id)){add(id,c.id);walk(c,c.id)}};
+  const walk=(n,id)=>{if(n.readme){add(id,n.readme.id);texts.set(n.readme.id,{t:n.text,m:n.readme.m})}if(n.schedFile){add(id,n.schedFile.id);texts.set(n.schedFile.id,{t:n.sched,m:n.schedFile.m})}for(const c of n.children)if(!isNew(c.id)){add(id,c.id);walk(c,c.id)}};
   if(base)walk(base,rootId);
   walk(toPlain(root),rootId);
   const kids=await driveTree(known);
   const build=async(id,name)=>{
-    const own=kids.get(id)??[],f=own.find(isReadme),prev=f&&texts.get(f.id);
-    const[text,children]=await Promise.all([!f?'':prev?.m===f.modifiedTime?prev.t:driveFetch(`${FILES}/${f.id}?alt=media`).then(r=>r.text()),Promise.all(own.filter(isNode).map(c=>build(c.id,c.name)))]);
-    return{id,name,text:serialize(parseFile(text)),was:prev&&serialize(parseFile(prev.t)),readme:f&&{id:f.id,m:f.modifiedTime},children};
+    const own=kids.get(id)??[],f=own.find(isReadme),prev=f&&texts.get(f.id),s=id===rootId&&own.find(isSched);
+    const read=(f,prev)=>!f?'':prev?.m===f.modifiedTime?prev.t:driveFetch(`${FILES}/${f.id}?alt=media`).then(r=>r.text());
+    const[text,children,sched]=await Promise.all([read(f,prev),Promise.all(own.filter(isNode).map(c=>build(c.id,c.name))),read(s,s&&texts.get(s.id))]);
+    return{id,name,text:serialize(parseFile(text)),was:prev&&serialize(parseFile(prev.t)),readme:f&&{id:f.id,m:f.modifiedTime},children,...id===rootId&&{sched,schedFile:s&&{id:s.id,m:s.modifiedTime}}};
   };
   return build(rootId,ROOT_NAME);
 }
-async function push(tree,remote,live){
+async function push(tree,remote,live,was){
   const visit=async(p,r,id)=>{
     let readme=r?.readme;
     if(p.text!==(r?.text??'')){const f=readme?await updateText(readme,p.text):await createText(id,README,p.text);readme={id:f.id,m:f.modifiedTime}}
@@ -550,16 +673,20 @@ async function push(tree,remote,live){
     ]);
     return{id,name:p.name,text:p.text,readme,children};
   };
-  return visit(tree,remote,rootId);
+  const out=await visit(tree,remote,rootId),to=moved(was),text=to.size?writeSched(readSched(tree.sched).map(p=>to.has(p.node)?{...p,node:to.get(p.node)}:p)):tree.sched??'';
+  let file=remote.schedFile;
+  if(text!==(remote.sched??'')){const f=file?await updateText(file,text):await createText(rootId,SCHED,text);file={id:f.id,m:f.modifiedTime}}
+  return{...out,sched:text,schedFile:file};
 }
 function applyTree(plain){
   const live=new Map(),walk=n=>{live.set(n.fid,n);n.children.forEach(walk)};walk(root);
+  if(plain.sched!=null)root.sched=readSched(plain.sched);
   const put=(n,p)=>{fill(n,p);n.children=p.children.map(c=>{const x=live.get(c.key??c.id)??{id:++uid};x.parent=n;return put(x,c)}).sort(byOrder);return n};
-  put(root,plain);
+  put(root,plain);settle();
   live.clear();walk(root);
   return live;
 }
-const look=n=>JSON.stringify([n.name,n.text,n.children.map(look)]);
+const look=n=>JSON.stringify([n.name,n.text,n.children.map(look),n.sched??'']);
 function refresh(){
   const l=line,typed=l&&{text:l.ta.value,caret:[l.ta.selectionStart,l.ta.selectionEnd]};
   while(!find(root,cur.id)){cur=cur.parent;editing=false}
@@ -568,9 +695,9 @@ function refresh(){
   const same=l?.n===cur&&cur.body===l.body;
   render(same);
   if(l?.n===cur&&!same)reopen(l,typed);
-  $('newItem').value=draft;
+  if($('newItem'))$('newItem').value=draft;
   if(caret&&$('ed')){if(ed.value.trimEnd()===cur.body)$('ed').value=ed.value;$('ed').setSelectionRange(...caret)}
-  if(focus==='newItem')$('newItem').focus();
+  if(focus==='newItem')$('newItem')?.focus();
 }
 async function syncOnce(){
   const remote=await remoteTree(),was=fids(),local=toPlain(root),live=applyTree(mergeTree(base,local,remote)),tree=toPlain(root),at=version,loaded=look(local)!==look(tree);
@@ -578,7 +705,7 @@ async function syncOnce(){
   if(loaded){forget();refresh()}
   if(look(tree)!==look(remote))setDirty(true);
   await flush();
-  try{base=await push(tree,remote,live);pushed=undefined;if(version===at)setDirty(false);await dbSet({pushed})}
+  try{base=await push(tree,remote,live,was);pushed=undefined;if(version===at)setDirty(false);await dbSet({pushed})}
   finally{renameIds(was);await flush()}
   return loaded;
 }
@@ -593,6 +720,7 @@ async function importFolder(files){
     for(const part of f.webkitRelativePath.split('/').slice(1,-1)){let c=n.children.find(x=>x.name===part);if(!c)n.children.push(c={name:part,text:'',children:[]});n=c}
     n.text=await f.text();
   }
+  const sf=[...files].find(f=>f.name===SCHED&&f.webkitRelativePath.split('/').length===2);if(sf)plain.sched=await sf.text();
   editing=false;setTree(plain);save();await flush();
 }
 const crcTable=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
@@ -613,7 +741,7 @@ function zip(files){
 }
 function download(){
   const files=[],walk=(p,dir)=>{if(p.text)files.push({path:`${dir}/${README}`,text:p.text});p.children.forEach(c=>walk(c,`${dir}/${c.name}`))};
-  walk(toPlain(root),ROOT_NAME);
+  const t=toPlain(root);walk(t,ROOT_NAME);if(t.sched)files.push({path:`${ROOT_NAME}/${SCHED}`,text:t.sched});
   const a=document.createElement('a');a.href=URL.createObjectURL(zip(files));a.download=`${ROOT_NAME}.zip`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 let failTimer,noteTimer;
@@ -623,7 +751,7 @@ function note(s){const el=$('note');el.textContent=s;clearTimeout(noteTimer);not
 /* ---------- markdown ---------- */
 const hasMd=typeof marked!=='undefined';
 const MARKER=/^([ \t]*(?:[-*+]|\d+[.)])[ \t]+)(\[[ xX]\][ \t]+)?/;
-function renderMd(n,el){
+function renderMd(n,el,ro){
   if(!hasMd){el.innerHTML='';const pre=document.createElement('pre');pre.textContent=n.body;el.appendChild(pre);return}
   const body=n.body;let pos=0;el.replaceChildren();
   for(const tok of marked.lexer(body,{gfm:true,breaks:false})){
@@ -641,12 +769,18 @@ function renderMd(n,el){
     img.removeAttribute('src');img.alt=img.alt||src});
   el.querySelectorAll('a[href]').forEach(a=>{a.target='_blank';a.rel='noopener'});
   el.querySelectorAll('table').forEach(t=>{const w=document.createElement('div');w.className='tbl';t.replaceWith(w);w.appendChild(t)});
-  el.querySelectorAll('input[type=checkbox]').forEach((cb,i)=>{cb.disabled=false;cb.dataset.i=i});
+  el.querySelectorAll('input[type=checkbox]').forEach((cb,i)=>{cb.disabled=!!ro;cb.dataset.i=i});
+  if(ro)return;
   el.querySelectorAll('[data-s]').forEach(addTrash);
-  el.querySelectorAll('ul>li[data-b]').forEach(li=>{if(li.parentElement.children.length>1)addGrip(li)});
+  el.querySelectorAll('ul>li[data-b]').forEach(li=>{if(li.parentElement.children.length>1)addGrip(li);if(li.querySelector(':scope>input[type=checkbox],:scope>p>input[type=checkbox]'))addTomato(li)});
 }
 const GRIP='<svg viewBox="0 0 8 14"><circle cx="2" cy="2" r="1.3"/><circle cx="6" cy="2" r="1.3"/><circle cx="2" cy="7" r="1.3"/><circle cx="6" cy="7" r="1.3"/><circle cx="2" cy="12" r="1.3"/><circle cx="6" cy="12" r="1.3"/></svg>';
 function addGrip(li){const g=document.createElement('span');g.className='grip';g.title='Drag to move';g.setAttribute('aria-hidden','true');g.innerHTML=GRIP;li.prepend(g)}
+function addTomato(li){
+  const b=document.createElement('button'),host=li.querySelector(':scope>p')??li;b.className='ltomato';b.title='Add pomodoro';b.setAttribute('aria-label',`Add pomodoro “${lineText(li)}”`);b.innerHTML=IC.tomato;
+  host.insertBefore(b,host.querySelector(':scope>ul,:scope>ol'));
+}
+const lineText=li=>snippet(cur.body.slice(+li.dataset.s,+li.dataset.e).split('\n')[0])||cur.name;
 function addTrash(el){const b=document.createElement('button');b.className='trash';b.title='Delete';b.setAttribute('aria-label','Delete line');b.innerHTML=IC.trash;el.append(b)}
 function markItems(list,body,from,raw){
   const items=[];let at=from;
@@ -753,7 +887,11 @@ const IC={link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4
   undo:'<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
   redo:'<svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>',
   ok:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  no:'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>'};
+  no:'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  tomato:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8.3" fill="#c8372a"/><path fill="#3d9a4b" d="M12 5.4l1.6 1.9 3-.5-1.9 2 2.3 1.4-3.2-.1L12 11l-1.8-.9-3.2.1 2.3-1.4-1.9-2 3 .5z"/><path d="M12 6V3" stroke="#3d9a4b" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>',
+  more:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8.3" fill="#c8372a"/><path fill="#3d9a4b" d="M12 5.4l1.6 1.9 3-.5-1.9 2 2.3 1.4-3.2-.1L12 11l-1.8-.9-3.2.1 2.3-1.4-1.9-2 3 .5z"/><path d="M12 6V3" stroke="#3d9a4b" stroke-width="1.7" stroke-linecap="round" fill="none"/><path d="M12 12v6M9 15h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+  chev:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'};
+const tomatoBtn=(n,attr)=>{const k=countIn(n);return`<button class="tomato" ${attr} title="Add pomodoro" aria-label="Add pomodoro to “${esc(n.name)}”${k?`, ${k} open`:''}">${IC.tomato}${k?`<span>${k}</span>`:''}</button>`};
 const ACT_BUTTONS=`<button class="ok" type="button" title="Save" aria-label="Save">${IC.ok}</button><button class="no" type="button" title="Cancel" aria-label="Cancel">${IC.no}</button>`;
 const ACTS=`<span class="acts">${ACT_BUTTONS}</span>`;
 const MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
@@ -783,9 +921,11 @@ function step(from,to){
 }
 const undo=()=>step(past,future),redo=()=>step(future,past);
 const fids=()=>{const m=new Map(),walk=n=>{m.set(n,n.fid);n.children.forEach(walk)};walk(root);return m};
+const moved=was=>{const to=new Map();for(const[n,id]of was)if(n.fid!==id)to.set(id,n.fid);return to};
 function renameIds(was){
-  const to=new Map();for(const[n,id]of was)if(n.fid!==id)to.set(id,n.fid);if(!to.size)return;
-  const fix=p=>{if(to.has(p.id))p.id=to.get(p.id);p.children.forEach(fix)};
+  const to=moved(was);if(!to.size)return;
+  for(const p of root.sched??[])if(to.has(p.node))p.node=to.get(p.node);
+  const fix=p=>{if(to.has(p.id))p.id=to.get(p.id);if(p.sched)p.sched=writeSched(readSched(p.sched).map(x=>to.has(x.node)?{...x,node:to.get(x.node)}:x));p.children.forEach(fix)};
   for(const e of[...past,...future]){fix(e.tree);if(to.has(e.at))e.at=to.get(e.at)}
   fix(snap);
 }
@@ -796,16 +936,18 @@ $('delBtn').innerHTML=IC.trash;
 function render(keepSpace){
   const path=[];for(let n=cur;n;n=n.parent)path.unshift(n);
   $('crumbs').innerHTML=path.map((n,i)=>n===root?(cur===root?`<h1 class="brand">${LOGO}${APP}</h1>`:`<button class="brand" data-go="${n.id}" aria-label="${APP}">${LOGO}<span>${APP}</span></button><span class="sep">/</span>`):i===path.length-1?`<span class="here">${esc(n.name)}</span>`:`<button data-go="${n.id}">${esc(n.name)}</button><span class="sep">/</span>`).join('');
-  const t=$('title');t.textContent=cur.name;t.contentEditable=cur===root?'false':'true';t.title=cur===root?'':'Click to rename';
+  const t=$('title');t.textContent=cur.name;const ro=frozen(cur);t.contentEditable=cur===root||ro?'false':'true';t.title=cur===root||ro?'':'Click to rename';
   const st=stats(cur),e=eff(cur);let meta='';
-  if(cur!==root)meta+=cur.children.length?`<span class="pill s-${e}" title="Calculated from subitems"><span class="d"></span>${LBL[e]}</span>`:`<button class="pill s-${e}" id="pillBtn" title="Change status"><span class="d"></span>${LBL[e]} ▾</button>`;
+  if(cur!==root)meta+=cur.parent!==root&&frozen(cur.parent)?`<span class="pill s-${e}" title="${LOCKED}"><span class="d"></span>${LBL[e]}</span>`:`<button class="pill s-${e}" id="pillBtn" title="Change status"><span class="d"></span>${LBL[e]} ▾</button>`;
+  if(cur!==root&&!ro)meta+=tomatoBtn(cur,'id="pomoBtn"');
   if(cur!==root&&cur.children.length)meta+=`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done} of ${st.total} · ${st.pct}%</span>`;
-  $('meta').innerHTML=meta;$('head').hidden=cur===root;
+  if(ro)meta+=`<span>Done items are read-only. Set In progress or Later to change it.</span>`;
+  $('meta').innerHTML=meta;$('head').hidden=cur===root;$('editBtn').hidden=ro;if(ro)editing=false;
     $('kidsLabel').hidden=cur===root;$('grid').setAttribute('aria-label',cur===root?'Projects':'Subitems');
   $('grid').innerHTML=groups(cur);evenCards();
   $('spaceSec').hidden=cur===root;
   if(keepSpace!==true)renderSpace();
-  showEmpty();
+  showEmpty();renderSched();
   document.title=cur===root?APP:`${cur.name} · ${APP}`;
 }
 function showEmpty(){$('importSec').hidden=syncing||cur!==root||root.children.length>0||!!root.body.trim()}
@@ -819,11 +961,12 @@ function renderSpace(){
     const ed=$('ed');ed.value=cur.body;ed.style.height=Math.max(320,ed.scrollHeight+4)+'px';
     const n=cur;ed.addEventListener('input',()=>{n.body=ed.value.trimEnd();ed.style.height='auto';ed.style.height=Math.max(320,ed.scrollHeight+4)+'px';touch(n)});
     ed.focus();return}
-  if(!cur.body.trim()){sp.innerHTML=`<div class="emptyspace">Nothing here yet. Add notes, links, images and checklists.</div>`+(hasMd?ADD_LINE:'<button class="tool" data-edit>Add note</button>');return}
-  sp.innerHTML='<div class="md" id="mdv"></div>'+(hasMd?ADD_LINE:'');renderMd(cur,$('mdv'));
+  const ro=frozen(cur);
+  if(!cur.body.trim()){sp.innerHTML=ro?'<div class="emptyspace">No notes.</div>':`<div class="emptyspace">Nothing here yet. Add notes, links, images and checklists.</div>`+(hasMd?ADD_LINE:'<button class="tool" data-edit>Add note</button>');return}
+  sp.innerHTML='<div class="md" id="mdv"></div>'+(hasMd&&!ro?ADD_LINE:'');renderMd(cur,$('mdv'),ro);
 }
 function groups(n){
-  const add=`<label class="card add"><input id="newItem" placeholder="${n===root?'+ New project':'+ New subitem'}" autocomplete="off">${ACTS}</label>`;
+  const add=frozen(n)?'':`<label class="card add"><input id="newItem" placeholder="${n===root?'+ New project':'+ New subitem'}" autocomplete="off">${ACTS}</label>`;
   return['prog','todo','done'].map((s,i)=>{const cs=n.children.filter(c=>eff(c)===s);if(i&&!cs.length)return'';
     return`<section class="group">${cs.length?`<h2 class="glabel s-${s}"><span class="d"></span>${LBL[s]}</h2>`:''}<div class="grid">${i?'':add}${cs.map(card).join('')}</div></section>`}).join('');
 }
@@ -840,9 +983,9 @@ function card(c){
   const badges=[k.links?`<span class="badge" title="Links">${IC.link}${k.links}</span>`:'',k.imgs?`<span class="badge" title="Images">${IC.img}${k.imgs}</span>`:'',k.tasks?`<span class="badge" title="Checklist">${IC.task}${k.tasksDone}/${k.tasks}</span>`:'',(!k.links&&!k.imgs&&!k.tasks&&c.body.trim())?`<span class="badge" title="Has notes">${IC.note}</span>`:''].join('');
   return `<div class="card s-${e}" data-id="${c.id}" tabindex="0" role="button" aria-label="${esc(c.name)}">
     <div class="chead"><span class="cname" title="${esc(c.name)}">${esc(c.name)}</span>
-      <button class="dotbtn ${has?'fixed':''}" data-dot="${c.id}" title="${has?LBL[e]+', calculated from subitems':LBL[e]+', click to change'}" aria-label="Status: ${LBL[e]}"><span></span></button></div>
+      <button class="dotbtn" data-dot="${c.id}" title="${LBL[e]+', click to change'}" aria-label="Status: ${LBL[e]}"><span></span></button></div>
     ${has?`<ul class="kids">${kids}</ul>`:(sn?`<div class="snip">${esc(sn)}</div>`:'')}
-    <div class="cfoot">${has?`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done}/${st.total}</span>`:''}<span class="badges">${badges}</span><button class="trash" data-del="${c.id}" title="Delete" aria-label="Delete “${esc(c.name)}”">${IC.trash}</button></div>
+    <div class="cfoot">${has?`<span class="bar"><i style="width:${st.pct}%"></i></span><span class="num">${st.done}/${st.total}</span>`:''}<span class="badges">${badges}</span>${frozen(c)?'':tomatoBtn(c,`data-pomo="${c.id}"`)}<button class="trash" data-del="${c.id}" title="Delete" aria-label="Delete “${esc(c.name)}”">${IC.trash}</button></div>
   </div>`;
 }
 
@@ -851,7 +994,7 @@ const vt=!!document.startViewTransition, reduce=matchMedia('(prefers-reduced-mot
 function isAncestor(a,b){for(let n=b.parent;n;n=n.parent)if(n===a)return true;return false}
 function go(target,fromCard){
   if(!target||target===cur)return;
-  const up=isAncestor(target,cur),prev=cur;editing=false;
+  const up=isAncestor(target,cur),prev=cur;editing=false;if(schedOn)toggleSched(false);
   const run=()=>{cur=target;render();window.scrollTo(0,0);
     if(vt&&!reduce){$('title').style.viewTransitionName=up?'':'zoom';if(up){let c=prev;while(c.parent&&c.parent!==target)c=c.parent;const el=document.querySelector(`.card[data-id="${c.id}"]`);if(el)el.style.viewTransitionName='zoom'}}};
   if(!vt||reduce){run();return}
@@ -883,7 +1026,8 @@ function askDelete(n){
   confirmDelete(`Delete “${n.name}”?`,inside?`Subitems that will be deleted too: ${inside}.`:n.body.trim()?'Its notes will be deleted too.':'',()=>deleteNode(n).then(()=>n===cur?go(n.parent):render()));
 }
 $('confirm').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
-const statusItems=n=>['prog','todo','done'].map(s=>({html:`<span class="d s-${s}"></span>${LBL[s]}${n.status===s?' ✓':''}`,fn:()=>{closeMenu();setStatus(n,s);render()}}));
+const LOCKED='Set the project to In progress or Later first';
+const statusItems=n=>n.parent!==root&&frozen(n.parent)?[{note:LOCKED}]:['prog','todo','done'].map(s=>({html:`<span class="d s-${s}"></span>${LBL[s]}${eff(n)===s?' ✓':''}`,fn:()=>{closeMenu();const was=countIn(n);setStatus(n,s);render();const gone=was-countIn(n);note(s==='prog'&&eff(n)==='prog'?'Pomodoro added':gone>0?`${gone} open ${gone>1?'pomodoros':'pomodoro'} deleted`:LBL[s])}}));
 function at(el){const r=el.getBoundingClientRect();return[r.left,r.bottom+6]}
 
 /* ---------- events ---------- */
@@ -891,7 +1035,8 @@ function addItem(){const v=$('newItem').value.trim();if(v)createChild(cur,v).the
 $('grid').addEventListener('click',e=>{
   const act=e.target.closest('.add .acts button');if(act){if(act.classList.contains('ok'))addItem();else{$('newItem').value='';$('newItem').blur()}return}
   const dot=e.target.closest('[data-dot]');
-  if(dot){const n=find(root,+dot.dataset.dot);if(!n.children.length){e.stopPropagation();openMenu(...at(dot),statusItems(n));return}}
+  if(dot){e.stopPropagation();openMenu(...at(dot),statusItems(find(root,+dot.dataset.dot)));return}
+  const tm=e.target.closest('[data-pomo]');if(tm){e.stopPropagation();return planItem(find(root,+tm.dataset.pomo))}
   const del=e.target.closest('[data-del]');if(del)return askDelete(find(root,+del.dataset.del));
   const c=e.target.closest('.card[data-id]');if(c)go(find(root,+c.dataset.id),c);
 });
@@ -899,7 +1044,7 @@ $('grid').addEventListener('keydown',e=>{
   if(e.target.id==='newItem'&&e.key==='Enter'){addItem();return}
   const c=e.target.closest('.card[data-id]');if(c&&e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(find(root,+c.dataset.id),c)}
 });
-$('meta').addEventListener('click',e=>{const p=e.target.closest('#pillBtn');if(p){e.stopPropagation();openMenu(...at(p),statusItems(cur))}});
+$('meta').addEventListener('click',e=>{const p=e.target.closest('#pillBtn');if(p){e.stopPropagation();openMenu(...at(p),statusItems(cur))}if(e.target.closest('#pomoBtn'))planItem(cur)});
 $('crumbs').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(find(root,+b.dataset.go))});
 $('title').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}if(e.key==='Escape'){e.target.textContent=cur.name;e.target.blur()}});
 $('titleActs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('no'))$('title').textContent=cur.name;$('title').blur()});
@@ -907,9 +1052,11 @@ $('undoBtn').onclick=undo;$('redoBtn').onclick=redo;
 addEventListener('mousedown',e=>{if(e.target.closest?.('.acts'))e.preventDefault()});
 let titleWas;
 $('title').addEventListener('focus',()=>titleWas=cur.name);
-$('title').addEventListener('blur',e=>{const v=e.target.textContent.replace(/\s+/g,' ').trim();if(cur!==root&&v&&v!==titleWas&&v!==cur.name)renameNode(cur,v).then(render);else render()});
+$('title').addEventListener('blur',e=>{const v=e.target.textContent.replace(/\s+/g,' ').trim();if(cur!==root&&!frozen(cur)&&v&&v!==titleWas&&v!==cur.name)renameNode(cur,v).then(render);else render()});
 $('editBtn').onclick=()=>{editing=!editing;renderSpace()};
 $('space').addEventListener('click',e=>{
+  if(frozen(cur))return;
+  const lt=e.target.closest('.ltomato');if(lt){const li=lt.closest('li[data-b]'),text=lineText(li);if(line)renderSpace();return planItem(cur,text)}
   if(e.target.closest('[data-edit]')){editing=true;renderSpace();return}
   if(editing||e.target.closest('a,textarea,.grip'))return;
   const act=e.target.closest('.acts button');if(act){if(line)act.classList.contains('ok')?renderSpace():cancelLine(line);return}
@@ -926,7 +1073,7 @@ $('space').addEventListener('click',e=>{
 /* ---------- dragging a list item by its grip, with its nested items ---------- */
 let drag=null;
 $('space').addEventListener('pointerdown',e=>{
-  const g=e.target.closest('.grip');if(!g||editing||e.button>0)return;
+  const g=e.target.closest('.grip');if(!g||editing||e.button>0||frozen(cur))return;
   e.preventDefault();if(line)return renderSpace();
   const li=g.parentElement;
   drag={li,list:li.parentElement,order:[...li.parentElement.children],n:cur,body:cur.body,id:e.pointerId};
@@ -954,6 +1101,88 @@ function moveItems(n,order,now){
   n.body=n.body.slice(0,from)+now.map(li=>parts[order.indexOf(li)].replace(/\n+$/,'')).join(sep)+n.body.slice(to);
   touch(n);
 }
+/* ---------- Scheduler panel ---------- */
+let schedOn=false,doneOpen=false,pdrag=null;
+const SCHED_URL='#scheduler';
+const byPid=id=>root.sched.find(p=>p.id===id);
+function saveSched(){lastGroup=null;save();lastGroup=null}
+function toggleSched(on=!schedOn,nav=true){
+  if(nav&&on!==schedOn){if(on)history.pushState({sched:true},'',SCHED_URL);else if(history.state?.sched)return history.back();else history.replaceState(null,'',location.pathname+location.search)}
+  schedOn=on;$('sched').classList.toggle('on',on);document.body.classList.toggle('sched-open',on);renderSched();
+  if(on){$('schedTitle').focus({preventScroll:true});scrollTo(0,0)}
+  else if(!document.activeElement||document.activeElement===document.body||$('sched').contains(document.activeElement))$('schedBtn').focus();
+}
+function dayLabel(iso){
+  const d=new Date(iso);if(!iso||isNaN(d))return'No date';
+  const a=new Date(d),t=new Date();a.setHours(0,0,0,0);t.setHours(0,0,0,0);const ago=Math.round((t-a)/864e5);
+  return ago===0?'Today':ago===1?'Yesterday':d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',...d.getFullYear()!==t.getFullYear()&&{year:'numeric'}});
+}
+function renderSched(){
+  const all=root.sched??[],open=all.filter(p=>p.open),closed=all.filter(p=>!p.open).sort(closedFirst),k=open.length;
+  const b=$('schedBtn');b.innerHTML=IC.tomato+(k?`<b>${k}</b>`:'');
+  b.setAttribute('aria-label','Scheduler'+(k?`, ${k} open ${k>1?'pomodoros':'pomodoro'}`:''));b.title=schedOn?'Close scheduler':'Open scheduler';
+  $('schedBtn').setAttribute('aria-expanded',String(schedOn));
+  if(!schedOn)return;
+  const a=document.activeElement,row=a?.closest?.('#sched [data-p]'),keep=row&&{id:row.dataset.p,cls:a.classList[0],v:a.value,sel:a.selectionStart!=null&&[a.selectionStart,a.selectionEnd]};
+  const live=new Map(subtree(root).map(n=>[n.fid,n])),sub=p=>esc(live.get(p.node)?.name??p.name);
+  $('openList').innerHTML=open.map(p=>{const n=live.get(p.node);return`<li class="prow" data-p="${esc(p.id)}"><span class="pgrip" title="Drag to move" aria-hidden="true">${GRIP}</span><button class="tick" title="Close" aria-label="Close “${esc(p.text)}”"><span>${IC.ok}</span></button><div class="pbody"><textarea class="ptext" rows="1" spellcheck="false" aria-label="Pomodoro text">${esc(p.text)}</textarea><span class="psub">${sub(p)}</span></div>${n&&!frozen(n)?`<button class="tomato pmore" title="One more pomodoro" aria-label="One more pomodoro">${IC.more}</button>`:''}<button class="trash pdel" title="Delete" aria-label="Delete pomodoro “${esc(p.text)}”">${IC.trash}</button></li>`}).join('');
+  $('openEmpty').hidden=k>0;
+  $('doneSec').hidden=!closed.length;
+  const t=$('doneToggle');t.innerHTML=`${IC.chev}Completed <span class="num">${closed.length}</span>`;t.setAttribute('aria-expanded',String(doneOpen));$('doneBox').hidden=!doneOpen;
+  const days=new Map();for(const p of closed){const d=dayLabel(p.at);if(!days.has(d))days.set(d,[]);days.get(d).push(p)}
+  $('doneBox').innerHTML=doneOpen?[...days].map(([d,ps])=>`<h3 class="dday">${d}</h3><ul class="plist">${ps.map(p=>`<li class="prow closed" data-p="${esc(p.id)}"><span class="tick" role="img" aria-label="Closed"><span>${IC.ok}</span></span><div class="pbody"><span class="ptext">${esc(p.text)}</span><span class="psub">${sub(p)}</span></div><button class="trash pdel" title="Delete" aria-label="Delete closed pomodoro “${esc(p.text)}”">${IC.trash}</button></li>`).join('')}</ul>`).join(''):'';
+  $('openList').querySelectorAll('.ptext').forEach(fit);
+  if(keep){const el=$('sched').querySelector(`[data-p="${CSS.escape(keep.id)}"] .${keep.cls}`);if(el){el.focus({preventScroll:true});if(keep.sel){el.value=keep.v;fit(el);el.setSelectionRange(...keep.sel)}}}
+}
+const fit=ta=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'};
+function focusAfter(ids,id){const i=ids.indexOf(id),next=ids[i+1]??ids[i-1],el=next&&$('openList').querySelector(`[data-p="${CSS.escape(next)}"] .tick`);(el??$('schedTitle')).focus({preventScroll:true})}
+function planItem(n,text=n.name){if(!n||n===root||frozen(n))return;addPomo(n,text);saveSched();render(true);note(`Pomodoro added: ${text}`)}
+function commitText(ta){const p=byPid(ta.closest('[data-p]').dataset.p),v=ta.value.replace(/\s+/g,' ').trim();if(!p)return;if(!v||v===p.text){ta.value=p.text;fit(ta);return}p.text=v;saveSched()}
+function movePomo(ids){const s=root.sched;root.sched=[...ids.map(byPid).filter(Boolean),...s.filter(p=>!p.open||!ids.includes(p.id))];saveSched();render(true)}
+$('schedBtn').onclick=()=>toggleSched();
+$('schedClose').innerHTML=IC.no;
+addEventListener('popstate',()=>{const on=location.hash===SCHED_URL;if(on!==schedOn)toggleSched(on,false)});
+$('sched').addEventListener('click',e=>{
+  if(e.target.closest('#schedClose'))return toggleSched(false);
+  if(e.target.closest('#doneToggle')){doneOpen=!doneOpen;return renderSched()}
+  if(e.target.closest('#doneClear')){const k=root.sched.filter(p=>!p.open).length;root.sched=root.sched.filter(p=>p.open);doneOpen=false;saveSched();render(true);$('schedTitle').focus({preventScroll:true});return note(`${k} completed ${k>1?'pomodoros':'pomodoro'} deleted`)}
+  const row=e.target.closest('[data-p]'),p=row&&byPid(row.dataset.p);if(!p)return;
+  const ids=root.sched.filter(x=>x.open).map(x=>x.id);
+  if(e.target.closest('button.tick')){p.open=false;p.at=new Date().toISOString();saveSched();render(true);focusAfter(ids,p.id);return note('Pomodoro closed')}
+  if(e.target.closest('.pmore')){const n=byFid(p.node);if(!n||frozen(n))return;const c=addPomo(n,p.text,p);saveSched();render(true);$('openList').querySelector(`[data-p="${CSS.escape(c.id)}"] .ptext`)?.focus({preventScroll:true});return note('Pomodoro added')}
+  if(e.target.closest('.pdel')){root.sched=root.sched.filter(x=>x!==p);saveSched();render(true);if(p.open)focusAfter(ids,p.id);else $('doneToggle').focus();return note('Pomodoro deleted')}
+});
+$('sched').addEventListener('input',e=>{if(e.target.matches('.ptext'))fit(e.target)});
+$('sched').addEventListener('change',e=>{if(e.target.matches('textarea.ptext'))commitText(e.target)});
+$('sched').addEventListener('keydown',e=>{
+  const ta=e.target.closest?.('textarea.ptext');if(!ta||e.isComposing)return;
+  if(e.key==='Enter'){e.preventDefault();ta.blur()}
+  else if(e.key==='Escape'){ta.value=byPid(ta.closest('[data-p]').dataset.p)?.text??ta.value;fit(ta);ta.blur();e.stopPropagation()}
+  else if(e.altKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')){
+    e.preventDefault();commitText(ta);const ids=root.sched.filter(p=>p.open).map(p=>p.id),id=ta.closest('[data-p]').dataset.p,i=ids.indexOf(id),j=i+(e.key==='ArrowUp'?-1:1);
+    if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];movePomo(ids);
+  }
+});
+$('openList').addEventListener('pointerdown',e=>{
+  const g=e.target.closest('.pgrip');if(!g||e.button>0)return;
+  e.preventDefault();if(document.activeElement?.matches?.('.ptext'))document.activeElement.blur();
+  const li=g.closest('li'),list=$('openList');pdrag={li,list,order:[...list.children],id:e.pointerId};
+  list.setPointerCapture(e.pointerId);li.classList.add('dragging');
+});
+$('openList').addEventListener('pointermove',e=>{
+  if(pdrag?.id!==e.pointerId)return;
+  const{li,list}=pdrag,y=e.clientY,box=window;
+  const before=[...list.children].find(x=>{if(x===li)return false;const r=x.getBoundingClientRect();return y<r.top+r.height/2})??null;
+  if(before!==li&&li.nextElementSibling!==before)list.insertBefore(li,before);
+  if(y<56)box.scrollBy(0,-12);else if(y>innerHeight-56)box.scrollBy(0,12);
+});
+for(const type of['pointerup','pointercancel'])$('openList').addEventListener(type,e=>{
+  if(pdrag?.id!==e.pointerId)return;
+  const d=pdrag,now=[...d.list.children];pdrag=null;d.li.classList.remove('dragging');
+  if(now.every((x,i)=>x===d.order[i]))return;
+  if(type==='pointercancel')return renderSched();
+  movePomo(now.map(x=>x.dataset.p));
+});
 $('moreBtn').addEventListener('click',e=>{
   e.stopPropagation();const[x,y]=at(e.currentTarget);
   openMenu(x-140,y,[...installEvent?[{html:IC.install+'Install app',fn:()=>{closeMenu();installEvent.prompt();installEvent=null}}]:[],{html:IC.download+'Download archive',fn:()=>{closeMenu();download()}},{html:IC.folder+'Load folder from disk',fn:()=>{closeMenu();$('importInput').click()}}]);
@@ -965,10 +1194,10 @@ document.addEventListener('keydown',e=>{
   const typing=/INPUT|TEXTAREA/.test(e.target.tagName)||e.target.isContentEditable;
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&/^Key[ZY]$/.test(e.code)&&(!typing||e.target.id==='newItem'&&!e.target.value)){e.preventDefault();e.code==='KeyY'||e.shiftKey?redo():undo();return}
   if(e.key==='Escape'){if(menuEl){closeMenu();return}
-    if(editing){editing=false;renderSpace();return}if(typing){e.target.blur();return}if(cur.parent)go(cur.parent);return}
+    if(editing){editing=false;renderSpace();return}if(typing){e.target.blur();return}if(schedOn){toggleSched(false);return}if(cur.parent)go(cur.parent);return}
   if(typing)return;
   if(e.key==='Backspace'&&cur.parent){e.preventDefault();go(cur.parent)}
-  if((e.key==='e'||e.key==='у')&&cur!==root){e.preventDefault();editing=true;renderSpace()}
+  if((e.key==='e'||e.key==='у')&&cur!==root&&!frozen(cur)){e.preventDefault();editing=true;renderSpace()}
 });
 let wheelLock=0;
 addEventListener('wheel',e=>{
@@ -979,7 +1208,7 @@ addEventListener('wheel',e=>{
 },{passive:false});
 /* long-press on a card opens its status menu on touch screens */
 let lp=null;
-$('grid').addEventListener('touchstart',e=>{const c=e.target.closest('.card[data-id]');if(!c)return;const n=find(root,+c.dataset.id);if(n.children.length)return;
+$('grid').addEventListener('touchstart',e=>{const c=e.target.closest('.card[data-id]');if(!c||e.target.closest('button'))return;const n=find(root,+c.dataset.id);
   lp=setTimeout(()=>{lp='fired';const r=c.getBoundingClientRect();openMenu(r.left+12,r.top+40,statusItems(n))},500)},{passive:true});
 ['touchend','touchmove','touchcancel'].forEach(t=>$('grid').addEventListener(t,e=>{if(lp==='fired'&&t==='touchend'){e.preventDefault()}clearTimeout(lp);lp=null}));
 
@@ -1013,6 +1242,9 @@ navigator.serviceWorker?.register('sw.js').catch(console.error);
 Promise.all(['tree','dirty','base','pushed'].map(dbGet)).then(([tree,d,b,p])=>{
   const back=fromGoogle();
   base=b??null;pushed=p;loadToken();initLogin();setTree(tree??emptyTree(),back?.path);forget();setDirty(!!d);$('app').hidden=false;
+  if(tree&&look(toPlain(root))!==look({...tree,sched:tree.sched??''}))store();
+  if(back?.sched&&location.hash!==SCHED_URL)history.replaceState(null,'',SCHED_URL);
+  if(location.hash===SCHED_URL)toggleSched(true,false);
   if(back?.token)return acceptToken(back.token).then(()=>sync(true));
   if(!back||back.silent)return enter();
 },e=>fail(`Could not open browser storage: ${e.message}`));
