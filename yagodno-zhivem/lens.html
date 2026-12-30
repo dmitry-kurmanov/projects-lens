@@ -32,7 +32,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible,[contenteditable]:focus-visible,textarea:focus-visible,input:focus-visible,.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 
-.top{display:flex;align-items:center;gap:10px;min-width:0}
+.top{display:flex;align-items:center;gap:10px;min-width:0}.top>button{flex-shrink:0}
 .crumbs{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;scrollbar-width:none;display:flex;align-items:center;gap:2px;font-size:14px}
 .crumbs::-webkit-scrollbar{display:none}
 .crumbs button{padding:4px 6px;border-radius:6px;color:var(--muted)}
@@ -184,7 +184,7 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 .gate p{margin:0;color:var(--muted)}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-#note{font-size:13px;color:var(--muted);white-space:nowrap}
+#note{font-size:13px;color:var(--muted);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tool:disabled{opacity:.55;cursor:default}
 .tool.busy{opacity:1;cursor:progress}
 .tool.busy::before{content:"";display:inline-block;width:11px;height:11px;margin-right:7px;vertical-align:-1px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
@@ -202,11 +202,13 @@ button.pill:hover{box-shadow:0 0 0 1px var(--c)}
 .top>.tomato.big{margin-block:-6px}
 .cfoot .tomato{margin:-6px 0 -6px auto}.cfoot .tomato+.trash{margin-left:0}
 .meta .tomato{border:1px solid var(--line);background:var(--surface);height:26px}
-.md .ltomato{display:inline-grid;place-items:center;width:24px;height:24px;margin:-4px 0 -4px 4px;vertical-align:middle;border-radius:6px;color:var(--muted)}
-.md .ltomato svg{width:15px;height:15px}
+.md li:has(>.ltomato),.md li>p:has(>.ltomato){position:relative;padding-right:28px}
+.md li:has(>.ltomato.has),.md li>p:has(>.ltomato.has){padding-right:40px}
+.md .ltomato{position:absolute;right:0;top:0;display:flex;align-items:center;justify-content:center;gap:2px;min-width:24px;padding:0 3px;height:1lh;margin:0;font:inherit;line-height:inherit;border-radius:6px;color:var(--muted)}
+.md .ltomato svg{width:15px;height:15px;flex:none}.md .ltomato span{font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
 @media(hover:hover){.md .ltomato:hover{background:var(--bg)}}
-@media(hover:hover){.md .ltomato:not(:focus-visible){opacity:0}.md li:hover:not(:has(li:hover))>.ltomato,.md li:hover:not(:has(li:hover))>p>.ltomato{opacity:1}}
-@media(pointer:coarse){.tomato{min-width:44px;height:44px}.cfoot .tomato{margin:-14px -4px -14px auto}.meta .tomato{height:44px}.md .ltomato{width:44px;height:44px;margin:-12px -10px -12px 0}}
+@media(hover:hover){.md .ltomato:not(:focus-visible,.has){opacity:0}.md li:hover:not(:has(li:hover))>.ltomato,.md li:hover:not(:has(li:hover))>p>.ltomato{opacity:1}}
+@media(pointer:coarse){.tomato{min-width:44px;height:44px}.cfoot .tomato{margin:-14px -4px -14px auto}.meta .tomato{height:44px}.md li:has(>.ltomato),.md li>p:has(>.ltomato){padding-right:40px}.md li:has(>.ltomato.has),.md li>p:has(>.ltomato.has){padding-right:50px}.md .ltomato{min-width:44px;height:44px;top:calc(.5lh - 22px);right:-6px}}
 .sched{display:flex;flex-direction:column;gap:12px;width:100%;max-width:640px;margin:0 auto;--row:var(--surface)}
 .sched:not(.on){display:none}
 body.sched-open :is(#head,#kidsSec,#spaceSec,#importSec){display:none!important}
@@ -414,7 +416,7 @@ function readSched(text){
     let o={};try{o=m[3]?JSON.parse(m[3]):{}}catch{}
     const k=row.trim(),i=seen.get(k)??0;seen.set(k,i+1);
     const open=m[1]===' ';
-    out.push({id:String(o.id||'x'+hash(k+'#'+i)),text:m[2].trim(),node:o.item??null,name:o.name??'',open,at:open?null:o.closed??''});
+    out.push({id:String(o.id||'x'+hash(k+'#'+i)),text:m[2].trim(),node:o.item??null,name:o.name??'',line:o.line??null,open,at:open?null:o.closed??''});
   }
   return out;
 }
@@ -422,14 +424,14 @@ const metaText=o=>JSON.stringify(o).replace(/</g,'\\u003c').replace(/>/g,'\\u003
 const closedFirst=(a,b)=>(b.at||'').localeCompare(a.at||'')||a.id.localeCompare(b.id);
 function writeSched(list){
   const rows=[...list.filter(p=>p.open),...list.filter(p=>!p.open).sort(closedFirst)];
-  return rows.map(p=>`- [${p.open?' ':'x'}] ${p.text.replace(/\s+/g,' ').trim()} <!-- ${metaText({id:p.id,item:p.node??undefined,name:p.name||undefined,closed:p.open?undefined:p.at||undefined})} -->\n`).join('');
+  return rows.map(p=>`- [${p.open?' ':'x'}] ${p.text.replace(/\s+/g,' ').trim()} <!-- ${metaText({id:p.id,item:p.node??undefined,name:p.name||undefined,line:p.line||undefined,closed:p.open?undefined:p.at||undefined})} -->\n`).join('');
 }
 function mergeSched(b,l,r){
   if(l===r||b===r)return l;if(b===l)return r;
   const B=new Map(readSched(b).map(p=>[p.id,p])),L=readSched(l),R=readSched(r),Lm=new Map(L.map(p=>[p.id,p])),Rm=new Map(R.map(p=>[p.id,p])),all=new Map();
   for(const id of new Set([...Lm.keys(),...Rm.keys()])){
     const x=Lm.get(id),y=Rm.get(id),o=B.get(id);
-    if(x&&y){const f=k=>o&&x[k]===o[k]?y[k]:x[k];all.set(id,{id,text:f('text'),node:f('node'),name:f('name'),open:x.open&&y.open,at:x.open&&y.open?null:[x.at,y.at].filter(v=>v!=null).sort()[0]})}
+    if(x&&y){const f=k=>o&&x[k]===o[k]?y[k]:x[k];all.set(id,{id,text:f('text'),node:f('node'),name:f('name'),line:f('line'),open:x.open&&y.open,at:x.open&&y.open?null:[x.at,y.at].filter(v=>v!=null).sort()[0]})}
     else if(!o)all.set(id,x??y);
   }
   const opens=list=>list.filter(p=>all.get(p.id)?.open).map(p=>p.id),lo=opens(L),ro=opens(R),bo=[...B.values()].filter(p=>p.open).map(p=>p.id);
@@ -438,8 +440,8 @@ function mergeSched(b,l,r){
   other.forEach((id,i)=>{if(order.includes(id))return;const prev=other.slice(0,i).reverse().find(x=>order.includes(x));order.splice(prev?order.indexOf(prev)+1:0,0,id)});
   return writeSched([...order.map(id=>all.get(id)),...[...all.values()].filter(p=>!p.open)]);
 }
-const pomo=(n,text,id=crypto.randomUUID().slice(0,13))=>({id,text,node:n.fid,name:n.name,open:true,at:null});
-function addPomo(n,text,after){const p=pomo(n,text),s=root.sched,i=after?s.indexOf(after):-1;if(i<0)s.push(p);else s.splice(i+1,0,p);return p}
+const pomo=(n,text,line,id=crypto.randomUUID().slice(0,13))=>({id,text,node:n.fid,name:n.name,line:line??null,open:true,at:null});
+function addPomo(n,text,after,line=after?.line){const p=pomo(n,text,line),s=root.sched,i=after?s.indexOf(after):-1;if(i<0)s.push(p);else s.splice(i+1,0,p);return p}
 function settle(){
   const walk=n=>{n.children.forEach(walk);n.children.sort(byOrder)};
   walk(root);
@@ -772,8 +774,12 @@ function renderMd(n,el,ro){
 const GRIP='<svg viewBox="0 0 8 14"><circle cx="2" cy="2" r="1.3"/><circle cx="6" cy="2" r="1.3"/><circle cx="2" cy="7" r="1.3"/><circle cx="6" cy="7" r="1.3"/><circle cx="2" cy="12" r="1.3"/><circle cx="6" cy="12" r="1.3"/></svg>';
 function addGrip(li){const g=document.createElement('span');g.className='grip';g.title='Drag to move';g.setAttribute('aria-hidden','true');g.innerHTML=GRIP;li.prepend(g)}
 function addTomato(li){
-  const b=document.createElement('button'),host=li.querySelector(':scope>p')??li;b.className='ltomato';b.title='Add pomodoro';b.setAttribute('aria-label',`Add pomodoro “${lineText(li)}”`);b.innerHTML=IC.tomato;
+  const b=document.createElement('button'),host=li.querySelector(':scope>p')??li;b.title='Add pomodoro';paintTomato(b,li);
   host.insertBefore(b,host.querySelector(':scope>ul,:scope>ol'));
+}
+function paintTomato(b,li){
+  const text=lineText(li),k=root.sched.filter(p=>p.open&&p.node===cur.fid&&p.line===text).length;
+  b.className=k?'ltomato has':'ltomato';b.setAttribute('aria-label',`Add pomodoro “${text}”${k?`, ${k} open`:''}`);b.innerHTML=IC.tomato+(k?`<span>${k}</span>`:'');
 }
 const lineText=li=>snippet(cur.body.slice(+li.dataset.s,+li.dataset.e).split('\n')[0])||cur.name;
 function addTrash(el){const b=document.createElement('button');b.className='trash';b.title='Delete';b.setAttribute('aria-label','Delete line');b.innerHTML=IC.trash;el.append(b)}
@@ -941,7 +947,7 @@ function render(keepSpace){
     $('kidsLabel').hidden=cur===root;$('grid').setAttribute('aria-label',cur===root?'Projects':'Subitems');
   $('grid').innerHTML=groups(cur);evenCards();
   $('spaceSec').hidden=cur===root;
-  if(keepSpace!==true)renderSpace();
+  if(keepSpace!==true)renderSpace();else $('mdv')?.querySelectorAll('.ltomato').forEach(b=>paintTomato(b,b.closest('li[data-b]')));
   showEmpty();renderSched();
   document.title=cur===root?APP:`${cur.name} · ${APP}`;
 }
@@ -1051,7 +1057,7 @@ $('title').addEventListener('blur',e=>{const v=e.target.textContent.replace(/\s+
 $('editBtn').onclick=()=>{editing=!editing;renderSpace()};
 $('space').addEventListener('click',e=>{
   if(frozen(cur))return;
-  const lt=e.target.closest('.ltomato');if(lt){const li=lt.closest('li[data-b]'),text=lineText(li);if(line)renderSpace();return planItem(cur,text)}
+  const lt=e.target.closest('.ltomato');if(lt){const li=lt.closest('li[data-b]'),text=lineText(li);if(line)renderSpace();return planItem(cur,text,text)}
   if(e.target.closest('[data-edit]')){editing=true;renderSpace();return}
   if(editing||e.target.closest('a,textarea,.grip'))return;
   const act=e.target.closest('.acts button');if(act){if(line)act.classList.contains('ok')?renderSpace():cancelLine(line);return}
@@ -1131,7 +1137,7 @@ function renderSched(){
 }
 const fit=ta=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'};
 function focusAfter(ids,id){const i=ids.indexOf(id),next=ids[i+1]??ids[i-1],el=next&&$('openList').querySelector(`[data-p="${CSS.escape(next)}"] .tick`);(el??$('schedTitle')).focus({preventScroll:true})}
-function planItem(n,text=n.name){if(!n||n===root||frozen(n))return;addPomo(n,text);saveSched();render(true);note(`Pomodoro added: ${text}`)}
+function planItem(n,text=n.name,line){if(!n||n===root||frozen(n))return;addPomo(n,text,null,line);saveSched();render(true);note(`Pomodoro added: ${text}`)}
 function commitText(ta){const p=byPid(ta.closest('[data-p]').dataset.p),v=ta.value.replace(/\s+/g,' ').trim();if(!p)return;if(!v||v===p.text){ta.value=p.text;fit(ta);return}p.text=v;saveSched()}
 function movePomo(ids){const s=root.sched;root.sched=[...ids.map(byPid).filter(Boolean),...s.filter(p=>!p.open||!ids.includes(p.id))];saveSched();render(true)}
 $('schedBtn').onclick=()=>toggleSched();
