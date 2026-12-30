@@ -3,9 +3,9 @@
 **Feature Branch**: `scheduler-spec`
 **Created**: 2026-12-29
 **Status**: Draft
-**Input**: A list of Pomodoros for today or the next few days. Each Pomodoro is linked to a Project or Subitem. The Scheduler shows what to do today and how many Pomodoros go to each Project. A Project with open Pomodoros is In progress. A Project without them is Later. This is an experiment.
+**Input**: A list of Pomodoros for today or the next few days. Each Pomodoro is linked to a Project or Subitem. The Scheduler shows what to do today and how many Pomodoros go to each Project. The user sets the status of each Project by hand, and Pomodoros do not change it. This is an experiment.
 
-Terms are defined in [GLOSSARY.md](../../GLOSSARY.md). The status rules come from [ADR 0001](../../docs/adr/0001-status-follows-pomodoros.md).
+Terms are defined in [GLOSSARY.md](../../GLOSSARY.md). The status rules come from [ADR 0002](../../docs/adr/0002-status-is-manual.md).
 
 ## User Scenarios & Testing
 
@@ -28,23 +28,23 @@ The user clicks the tomato button on a Project, a Subitem or a checkbox line in 
 
 ---
 
-### User Story 2 - Status follows the Scheduler (Priority: P1)
+### User Story 2 - Status is set by hand (Priority: P1)
 
-The board shows In progress for exactly the items with planned work. The user does not have to set In progress or Later by hand to keep the board correct.
+The user sets In progress, Later or Done by hand. Pomodoros do not change the status. A Project shows In progress when the user set it to In progress, or when one of its Subitems shows In progress.
 
-**Why this priority**: This is the goal of the experiment.
+**Why this priority**: The user decides which Projects are active. Work planned in the Scheduler must not change the board.
 
-**Independent Test**: Add and close Pomodoros on a Subitem and check its status and the status of its Project after each step.
+**Independent Test**: Add, close and delete Pomodoros on a Subitem, and set statuses by hand. After each step, check the status of the Subitem and of its Project.
 
 **Acceptance Scenarios**:
 
-1. **Given** a Subitem in Later with no Pomodoros. **When** the user adds a Pomodoro to it. **Then** the Subitem and every item above it are In progress.
-2. **Given** a Subitem with one open Pomodoro, in a Project with no other open Pomodoros. **When** the user closes that Pomodoro. **Then** the Subitem and the Project become Later.
-3. **Given** a Project with open Pomodoros on it and on its Subitems. **When** the user sets the Project to Later by hand. **Then** the Project and all its Subitems are Later. The app deletes all their open Pomodoros. Their Closed Pomodoros stay.
-4. **Given** the same Project. **When** the user sets it to Done by hand. **Then** the result is the same as in scenario 3, but the status is Done.
-5. **Given** an item in Later. **When** the user sets it to In progress by hand. **Then** a Pomodoro "Next step for <name>" is added.
-6. **Given** a Project. **When** the user creates a new Subitem in it. **Then** the Subitem is In progress and has a Pomodoro "First step for <name>".
-7. **Given** a Project whose Subitems are all Done and that has no open Pomodoros. **When** the board shows it. **Then** its status is Later and its progress is 100%.
+1. **Given** a Subitem in Later. **When** the user adds a Pomodoro to it, closes that Pomodoro or deletes it. **Then** the status of the Subitem and of every item above it does not change.
+2. **Given** a Project in Later, with all its Subitems in Later. **When** the user sets the Project to In progress by hand. **Then** the Project is In progress, and its Subitems stay in Later. No Pomodoro is added.
+3. **Given** a Project in Later, with a Subitem in Later inside another Subitem. **When** the user sets the inner Subitem to In progress. **Then** the inner Subitem and every item above it show In progress. The items above it keep Later as their own status.
+4. **Given** a Project with open Pomodoros on it and on its Subitems. **When** the user sets the Project to Later by hand. **Then** the Project and all its Subitems are Later. All their Pomodoros stay.
+5. **Given** the same Project. **When** the user sets it to Done by hand. **Then** the Project and all its Subitems are Done. The app deletes all their open Pomodoros. Their Closed Pomodoros stay.
+6. **Given** a Project. **When** the user creates a new Subitem in it. **Then** the Subitem is In progress and has no Pomodoros.
+7. **Given** a Project in Later whose Subitems are all Done. **When** the board shows it. **Then** its status is Later and its progress is 100%.
 
 ---
 
@@ -59,7 +59,7 @@ A Done item stays as it is, so the user can come back to it later.
 **Acceptance Scenarios**:
 
 1. **Given** a Done item. **When** the user opens it. **Then** it has no tomato button and no way to add a Subitem. The user cannot edit its note or name.
-2. **Given** a Done item. **When** the user sets it to In progress. **Then** the user can change the item again. The item has a Pomodoro "Next step for <name>".
+2. **Given** a Done item. **When** the user sets it to In progress. **Then** the user can change the item again. No Pomodoro is added.
 
 ---
 
@@ -94,13 +94,12 @@ The user opens the Scheduler with one tomato icon on a computer and on a phone.
 
 ### Edge Cases
 
-- A Pomodoro made from a checkbox in the note of an item with Subitems is linked to that item and makes it In progress.
+- A Pomodoro made from a checkbox in the note of an item with Subitems is linked to that item. It does not change the status of the item.
 - Renaming an item changes the subtitle of its Pomodoros, not their text.
 - Deleting an item deletes the open Pomodoros of the item and its Subitems. Their Closed Pomodoros stay in Completed with the last known name of the item.
 - The user cannot change the status of a Subitem of a Done Project, because the Project is an archive. The user first sets the Project to In progress or Later.
 - Setting a Project to In progress by hand does not change the status of its Subitems.
-- On the first start with the Scheduler, each item without Subitems that is In progress gets a Pomodoro "Next step for <name>". This way, no status changes.
-- Undo after closing or deleting a Pomodoro brings it back, together with the statuses that changed.
+- Undo after closing or deleting a Pomodoro brings it back. Undo after setting Done by hand brings back the statuses and the open Pomodoros that the app deleted.
 
 ## Requirements
 
@@ -122,18 +121,18 @@ The user opens the Scheduler with one tomato icon on a computer and on a phone.
 - **FR-009**: The user MUST be able to edit the text of a Pomodoro in the Scheduler. This MUST NOT change the item.
 - **FR-010**: The user MUST be able to delete an open Pomodoro.
 - **FR-011**: A tick MUST close a Pomodoro and record the date. A Closed Pomodoro MUST NOT be opened again.
-- **FR-012**: Closing a Pomodoro MUST NOT change its item or the checkbox it was made from, except for the status rules below.
+- **FR-012**: Closing a Pomodoro MUST NOT change its item, the status of the item or the checkbox it was made from.
 - **FR-013**: Completed MUST be a collapsible section with the title "Completed N", where N is the number of Closed Pomodoros. It MUST group them by the day they were closed, the newest day first.
 - **FR-014**: Completed MUST have a "Delete all" button that deletes all Closed Pomodoros. The user MUST also be able to delete one Closed Pomodoro.
 
 **Status**
 
-- **FR-015**: An item that is not Done MUST be In progress when it has an open Pomodoro or a Subitem that is In progress. Otherwise it MUST be Later.
-- **FR-016**: Done MUST be set only by hand. The app MUST NOT set Done automatically.
+- **FR-015**: Pomodoros MUST NOT change a status. Adding, closing or deleting a Pomodoro MUST NOT change the status of any item.
+- **FR-016**: The board MUST show Done for an item that is set to Done. Otherwise it MUST show In progress when the item is set to In progress, or when a Subitem of the item shows In progress. Otherwise it MUST show Later.
 - **FR-017**: Every item, also one with Subitems, MUST let the user set In progress, Later or Done by hand.
-- **FR-018**: Setting In progress by hand MUST add a Pomodoro "Next step for <name>" to the item.
-- **FR-019**: Setting Later or Done by hand MUST give the same status to all Subitems of the item. It MUST also delete the open Pomodoros of the item and of all its Subitems. Closed Pomodoros MUST stay.
-- **FR-020**: Creating a Project or Subitem MUST give it the status In progress and a Pomodoro "First step for <name>".
+- **FR-018**: The status line in the README file of an item MUST hold only the status set by the user. This includes the status from FR-019 and FR-020. The app MUST NOT save the status that it shows by FR-016. The app MUST NOT set Done automatically.
+- **FR-019**: Setting Later or Done by hand MUST give the same status to all Subitems of the item. Setting Done MUST also delete the open Pomodoros of the item and of all its Subitems. Setting Later MUST NOT change Pomodoros. Closed Pomodoros MUST stay.
+- **FR-020**: Creating a Project or Subitem MUST give it the status In progress. Creating an item and setting In progress by hand MUST NOT add a Pomodoro.
 - **FR-021**: A Done item MUST NOT be changed: no new Pomodoros, no new Subitems, no edits to its name or note. Only its status can change.
 
 **Changes to items**
@@ -150,8 +149,7 @@ The user opens the Scheduler with one tomato icon on a computer and on a phone.
 **Storage**
 
 - **FR-027**: The Scheduler MUST be stored in one file, `Scheduler.md`, in the root folder `Yagodno Zhivem`. It MUST sync with Google Drive in the same way as notes, and MUST work offline.
-- **FR-028**: Undo and redo MUST cover all changes in the Scheduler, together with the status changes they cause.
-- **FR-029**: On the first start with the Scheduler, each item without Subitems that is In progress MUST get a Pomodoro "Next step for <name>".
+- **FR-028**: Undo and redo MUST cover all changes in the Scheduler. Undo of Done MUST also bring back the open Pomodoros that the app deleted.
 
 ### Key Entities
 
@@ -163,7 +161,7 @@ The user opens the Scheduler with one tomato icon on a computer and on a phone.
 ### Measurable Outcomes
 
 - **SC-001**: The user adds a Pomodoro to any Project, Subitem or checkbox line with one click.
-- **SC-002**: After every action in the acceptance scenarios, the status of every item matches FR-015 and FR-016. Automated tests show no mismatch.
+- **SC-002**: After every action in the acceptance scenarios, the status of every item matches FR-015 to FR-019. Automated tests show no mismatch.
 - **SC-003**: After sync, a phone and a computer show the same Scheduler in the same order.
 - **SC-004**: The user can see all Pomodoros closed in the last 7 days, grouped by day, without leaving the Scheduler.
 
@@ -174,3 +172,4 @@ The user opens the Scheduler with one tomato icon on a computer and on a phone.
 - Pomodoros cannot be dragged from the board or a note into the Scheduler. The tomato button is the only way to add one.
 - Icons, sizes and the exact place of the tomato icon are decided in the design step.
 - A Done item can still be deleted.
+- Statuses saved under the earlier rules of ADR 0001 stay as they are. The app does not restore them, and the user sets them again by hand.
